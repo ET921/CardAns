@@ -17,4 +17,5 @@
 .mc-root .mc-table th:first-child, .mc-root .mc-table td:first-child { padding-left: 14px !important; }
 .mc-root .mc-table th:last-child, .mc-root .mc-table td:last-child { padding-right: 14px !important; }
 .mc-root .mc-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--foreground) 5%, var(--card)); }
+.mc-root [data-mc-quiz] [data-q]::before { content: attr(data-q); display: block; font-weight: 600; }
 .mc-root .mc-controls button { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; }

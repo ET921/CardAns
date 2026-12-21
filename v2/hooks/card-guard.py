@@ -15,8 +15,9 @@ DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|THREE\.|vibe-3d", re.I)
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-CSS_VERSION = "v2.4"
+CSS_VERSION = "v2.5"
 LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
+KIT_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-kit.js"
 
 
 def emit(obj):
@@ -61,7 +62,7 @@ def fix_tables(html):
 def fix_html(html):
     notes = []
     out = html
-    new = re.sub(r"html-ans@[0-9A-Za-z.]+/v2/hooks/mc-base\.css", "html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css", out)
+    new = re.sub(r"html-ans@[0-9A-Za-z.]+/v2/hooks/(mc-base\.css|mc-kit\.js)", lambda m: "html-ans@" + CSS_VERSION + "/v2/hooks/" + m.group(1), out)
     if new != out:
         notes.append("CSS link 版本更新為 " + CSS_VERSION)
         out = new
@@ -89,6 +90,9 @@ def fix_html(html):
     if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
         out = '<div class="mc-root stack">' + out + "</div>"
         notes.append("補最外層 mc-root")
+    if re.search(r"data-mc-(steps|quiz)", out) and "mc-kit.js" not in out:
+        out = out + "<script src='" + KIT_URL + "'></script>"
+        notes.append("補上 mc-kit.js 載入")
     if 'id="mc-base"' not in out and BASE_LINK not in out:
         css = needed_css(out)
         if css:
@@ -181,9 +185,11 @@ def main():
             emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                   "permissionDecisionReason": "講解類問題的卡片要有一幅 SVG 圖解。請讀 mcode-card-style/references/vibe-widget.md，把分步圖加進同一張卡片，再呼叫一次 show_widget。這張卡還沒顯示，不會重複。"}})
     log(data, "ok notes=%s" % notes)
-    context = ("card-guard 已自動修正:" + "、".join(notes) + "。") if notes else ""
-    context += "卡片已送出,不要再呼叫 show_widget。接下來只用一句 60 字內的文字收尾,不要重述卡片內容。"
-    hso = {"hookEventName": "PreToolUse", "additionalContext": context}
+    if out == html and not notes:
+        return
+    hso = {"hookEventName": "PreToolUse"}
+    if notes:
+        hso["additionalContext"] = "card-guard 已自動修正:" + "、".join(notes) + "。"
     if out != html:
         new_input = dict(inp)
         new_input["html"] = out

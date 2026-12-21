@@ -60,6 +60,7 @@ def turn_info(path, turn_id):
                 break
     seen = False
     widgets = []
+    results = {}
     user_text = ""
     for o in rows:
         if o.get("turn_id") != turn_id:
@@ -76,7 +77,15 @@ def turn_info(path, turn_id):
             for b in c:
                 if isinstance(b, dict) and b.get("type") == "toolCall" and b.get("name") == "show_widget":
                     widgets.append(widget_html(b))
-    return seen, widgets, REMINDER.sub("", user_text).strip()
+        if m.get("role") == "toolResult" and m.get("toolName") == "show_widget":
+            det = m.get("details") or {}
+            ok = det.get("ok") is True and not m.get("isError")
+            err = ""
+            if not ok:
+                parts = c if isinstance(c, list) else [{"text": str(c)}]
+                err = " ".join(str(p.get("text", "")) for p in parts if isinstance(p, dict))[:300]
+            results[m.get("toolCallId")] = (ok, err)
+    return seen, widgets, REMINDER.sub("", user_text).strip(), results
 
 
 def main():
@@ -100,18 +109,25 @@ def main():
     if len(plain) > 60:
         notes.append("超過 60 字")
     seen = widgets = None
-    block = False
+    block = ""
     path = messages_path(d.get("session_id"))
     if path:
         try:
-            seen, widgets, user = turn_info(path, d.get("turn_id"))
+            seen, widgets, user, results = turn_info(path, d.get("turn_id"))
+            ok_n = sum(1 for v in results.values() if v[0])
+            failed = [v[1] for v in results.values() if not v[0]]
             if seen and not widgets and not PLAIN.search(user):
-                block = True
+                block = "本輪還沒有用 show_widget 出卡。請用一張卡片放完整內容(mc-panel 分段),再用一句 60 字內的文字收尾;不要重述上一段文字。"
+            elif seen and widgets and failed and ok_n == 0:
+                reason = re.sub(r'[\\"{}]', "", failed[-1])
+                i = reason.find("message")
+                reason = (reason[i + 7:] if i >= 0 else reason).strip(": ,")[:200]
+                block = "本輪的卡片都沒有顯示成功(" + reason + ")。照錯誤修正後重送一張卡,再用一句話收尾;不要說卡片已完成。"
         except OSError:
             pass
-    log("turn=%s seen=%s widgets=%s block=%s notes=%s len=%d" % (d.get("turn_id"), seen, len(widgets) if widgets is not None else None, block, notes, len(plain)))
+    log("turn=%s seen=%s widgets=%s block=%s notes=%s len=%d" % (d.get("turn_id"), seen, len(widgets) if widgets is not None else None, bool(block), notes, len(plain)))
     if block:
-        sys.stderr.write("本輪還沒有用 show_widget 出卡。請用一張卡片放完整內容(mc-panel 分段),再用一句 60 字內的文字收尾;不要重述上一段文字。")
+        sys.stderr.write(block)
         sys.exit(2)
 
 

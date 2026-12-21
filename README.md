@@ -8,6 +8,24 @@
 
 > 這個 fork 把技能改名為 **html-ans**，並把 3D、分步揭示的控制與樣式、CSP 處理放進獨立的 `scripts/vibe.mjs` 包裝器；上游的 `scripts/am.mjs` 保持原樣。
 
+## 截圖
+
+以下用 [`examples/`](examples/) 的兩份草稿在本機 Chrome 實際渲染（藍圖主題、1280px 寬、Retina 2x，已縮至 1600px 高）。
+
+**分步圖 `vibe-steps`（`examples/recursion.md` 的 factorial(3)）**
+
+第 1 步：只有第一個變化出現，圖下是上一步／下一步、步數與圓點：
+
+![遞迴分步圖，第 1 步](docs/images/demo-recursion-step1.png)
+
+第 5 步：五個變化全部出現，最外層結果被黃框標出，先前的說明變淡：
+
+![遞迴分步圖，第 5 步](docs/images/demo-recursion-step5.png)
+
+**three.js 3D `vibe-3d`（`examples/earth-seasons.md` 的地球四季）**
+
+![地球四季 three.js 3D，附四季對照表與常見誤解](docs/images/demo-earth-3d.png)
+
 ## 安裝
 
 ```bash

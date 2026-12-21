@@ -8,7 +8,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@v2/v2/hooks/mc-base.css"
+CSS_VERSION = "v2.4"
+LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
 
 
 def emit(obj):
@@ -53,9 +54,9 @@ def fix_tables(html):
 def fix_html(html):
     notes = []
     out = html
-    new = re.sub(r"html-ans@v[0-9.]+/v2/hooks/mc-base\.css", "html-ans@v2/v2/hooks/mc-base.css", out)
+    new = re.sub(r"html-ans@[0-9A-Za-z.]+/v2/hooks/mc-base\.css", "html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css", out)
     if new != out:
-        notes.append("CSS link 改為穩定的 @v2")
+        notes.append("CSS link 版本更新為 " + CSS_VERSION)
         out = new
     new = re.sub(r"<!doctype[^>]*>|</?(?:html|head|body)\b[^>]*>", "", out, flags=re.I)
     if new != out:

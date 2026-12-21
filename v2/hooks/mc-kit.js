@@ -1,15 +1,28 @@
-/*! mc-kit.js v2.5 | MIT | https://github.com/ET921/html-ans/tree/v2 */
+/*! mc-kit.js v2.6 | MIT | https://github.com/ET921/html-ans/tree/v2 */
 (function () {
   'use strict';
-  var VERSION = '2.5';
+  var VERSION = '2.6';
+  var prior = window.mcKit;
+  if (prior && prior.booted && parseFloat(prior.version) >= parseFloat(VERSION)) return;
+
   var LABELS = {
-    'zh-Hant': { prev: '上一步', next: '下一步', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來' },
-    'zh-Hans': { prev: '上一步', next: '下一步', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来' },
-    en: { prev: 'Back', next: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart' }
+    'zh-Hant': { prev: '上一步', next: '下一步', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來', play: '播放', pause: '暫停' },
+    'zh-Hans': { prev: '上一步', next: '下一步', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来', play: '播放', pause: '暂停' },
+    en: { prev: 'Back', next: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart', play: 'Play', pause: 'Pause' }
   };
+
+  var cache = { model: {}, priv: {} };
+  var values = {};
+  var fields = [];
+  var binders = [];
   var stepsPos = [];
   var quizModel = [];
   var quizPriv = [];
+  var started = false;
+
+  function each(list, fn) {
+    Array.prototype.forEach.call(list, fn);
+  }
 
   function make(tag, cls, text) {
     var node = document.createElement(tag);
@@ -28,45 +41,371 @@
     el.style.display = on ? '' : 'none';
   }
 
-  function fmt(t, k, m) {
+  function fill(t, k, m) {
     return t.replace('{k}', k).replace('{m}', m);
   }
 
+  function report(e) {
+    if (window.console && console.error) console.error('[mc-kit]', e);
+  }
+
+  function hostApi() {
+    return window.minimax || null;
+  }
+
   function labelsFor(el, extra) {
-    var host = el.closest('[lang]');
-    var lang = host ? host.getAttribute('lang') || '' : '';
+    var holder = el && el.closest ? el.closest('[lang]') : null;
+    var lang = holder ? holder.getAttribute('lang') || '' : '';
     if (/^zh-(hans|cn|sg)/i.test(lang)) return LABELS['zh-Hans'];
     if (/^zh/i.test(lang)) return LABELS['zh-Hant'];
     if (/^en/i.test(lang)) return LABELS.en;
-    var card = el.closest('.mc-root') || el;
-    return /[\u3400-\u9fff]/.test((card.textContent || '') + (extra || '')) ? LABELS['zh-Hant'] : LABELS.en;
+    var card = (el && el.closest && el.closest('.mc-root')) || document.body;
+    return /[\u3400-\u9fff]/.test(((card && card.textContent) || '') + (extra || '')) ? LABELS['zh-Hant'] : LABELS.en;
   }
 
-  function host() {
-    return typeof window.minimax !== 'undefined' && window.minimax ? window.minimax : null;
+  function loadCache() {
+    var m = hostApi();
+    var ws = m && m.widgetState;
+    cache.model = Object.assign({}, (ws && ws.modelContent) || {});
+    cache.priv = Object.assign({}, (ws && ws.privateContent) || {});
   }
 
-  function current() {
-    var m = host();
-    var ws = m && m.widgetState ? m.widgetState : null;
-    return { model: (ws && ws.modelContent) || {}, priv: (ws && ws.privateContent) || {} };
-  }
-
-  function save() {
-    var m = host();
+  function flush() {
+    if (quizModel.length) cache.model.mcQuiz = quizModel.slice();
+    if (stepsPos.length) cache.priv.mcSteps = stepsPos.slice();
+    if (quizPriv.length) cache.priv.mcQuizUi = quizPriv.slice();
+    var m = hostApi();
     if (!m || typeof m.setWidgetState !== 'function') return;
-    var cur = current();
-    var model = Object.assign({}, cur.model);
-    var priv = Object.assign({}, cur.priv);
-    if (quizModel.length) model.mcQuiz = quizModel;
-    if (stepsPos.length) priv.mcSteps = stepsPos;
-    if (quizPriv.length) priv.mcQuizUi = quizPriv;
     try {
-      var p = m.setWidgetState({ privateContent: priv, modelContent: model });
+      var p = m.setWidgetState({ privateContent: Object.assign({}, cache.priv), modelContent: Object.assign({}, cache.model) });
       if (p && typeof p.catch === 'function') p.catch(function () {});
     } catch (e) {
+      report(e);
+    }
+  }
+
+  function locale() {
+    var m = hostApi();
+    return (m && m.locale) || document.documentElement.getAttribute('lang') || undefined;
+  }
+
+  function nf(opts) {
+    try {
+      return new Intl.NumberFormat(locale(), opts);
+    } catch (e) {
+      try {
+        return new Intl.NumberFormat(undefined, opts);
+      } catch (e2) {
+        return { format: function (n) { return String(n); } };
+      }
+    }
+  }
+
+  function digits(d, dflt) {
+    var n = parseInt(d, 10);
+    return isFinite(n) && n >= 0 && n <= 20 ? n : dflt;
+  }
+
+  function num(v, d) {
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    return nf({ maximumFractionDigits: digits(d, 2) }).format(n);
+  }
+
+  function delta(v, d) {
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    return nf({ maximumFractionDigits: digits(d, 2), signDisplay: 'exceptZero' }).format(n);
+  }
+
+  function pct(v, d) {
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    return nf({ style: 'percent', maximumFractionDigits: digits(d, 1) }).format(n);
+  }
+
+  function money(v, cur, d) {
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    var c = /^[A-Za-z]{3}$/.test(cur || '') ? String(cur).toUpperCase() : 'USD';
+    return nf({ style: 'currency', currency: c, minimumFractionDigits: 0, maximumFractionDigits: digits(d, 0) }).format(n);
+  }
+
+  function clamp(v, lo, hi, fb) {
+    var n = v === '' || v === null || v === undefined ? NaN : Number(v);
+    if (!isFinite(n)) n = Number(fb);
+    if (!isFinite(n)) n = 0;
+    if (typeof lo === 'number' && isFinite(lo)) n = Math.max(lo, n);
+    if (typeof hi === 'number' && isFinite(hi)) n = Math.min(hi, n);
+    return n;
+  }
+
+  function fmt(v, spec, unit) {
+    var s;
+    var parts = String(spec || '').split(':');
+    var kind = parts[0];
+    if (typeof v === 'number') {
+      if (kind === 'pct') s = pct(v, parts[1]);
+      else if (kind === 'money') s = money(v, parts[1], parts[2]);
+      else if (kind === 'delta') s = delta(v, parts[1]);
+      else if (kind === 'raw') s = String(v);
+      else s = num(v, parts[1]);
+    } else if (typeof v === 'boolean') {
+      s = v ? '✓' : '✗';
+    } else {
+      s = v == null ? '' : String(v);
+    }
+    if (unit) s += (/^[\u3400-\u9fff%°‰]/.test(unit) ? '' : ' ') + unit;
+    return s;
+  }
+
+  function toVal(s) {
+    return typeof s === 'string' && /^-?\d+(\.\d+)?$/.test(s.trim()) ? Number(s) : s;
+  }
+
+  function runBinders() {
+    var snap = Object.assign({}, values);
+    binders.forEach(function (fn) {
+      try {
+        fn(snap);
+      } catch (e) {
+        report(e);
+      }
+    });
+  }
+
+  function bind(fn) {
+    if (typeof fn !== 'function') return;
+    binders.push(fn);
+    if (started) {
+      try {
+        fn(Object.assign({}, values));
+      } catch (e) {
+        report(e);
+      }
+    }
+  }
+
+  function readField(f) {
+    var el = f.el;
+    if (f.kind === 'choice') return f.value;
+    if (f.kind === 'checkbox') return !!el.checked;
+    if (f.kind === 'range' || f.kind === 'number') {
+      var lo = el.min !== '' ? Number(el.min) : -Infinity;
+      var hi = el.max !== '' ? Number(el.max) : Infinity;
+      var dv = el.getAttribute('value');
+      var fb = dv !== null && dv !== '' ? Number(dv) : (isFinite(lo) ? lo : 0);
+      return clamp(el.value, lo, hi, fb);
+    }
+    if (f.kind === 'select') return toVal(el.value);
+    return el.value;
+  }
+
+  function outputFor(el) {
+    var holder = el.closest('label, .form-label');
+    var out = holder ? holder.querySelector('output') : null;
+    if (!out) {
+      var sib = el.nextElementSibling;
+      if (sib && sib.tagName === 'OUTPUT') out = sib;
+    }
+    return out;
+  }
+
+  function showReadout(f) {
+    if (!f.out) return;
+    var text;
+    if (f.kind === 'select') {
+      var opt = f.el.options[f.el.selectedIndex];
+      text = opt ? opt.text : '';
+    } else {
+      text = fmt(values[f.key], f.el.getAttribute('data-fmt'), f.el.getAttribute('data-unit'));
+    }
+    f.out.textContent = text;
+    if (f.kind === 'range') f.el.setAttribute('aria-valuetext', text);
+  }
+
+  function commit(f) {
+    cache.model[f.key] = values[f.key];
+    flush();
+  }
+
+  function onField(f, save) {
+    values[f.key] = readField(f);
+    if (save && f.kind === 'number' && String(values[f.key]) !== f.el.value) f.el.value = String(values[f.key]);
+    showReadout(f);
+    runBinders();
+    if (save) commit(f);
+  }
+
+  function applyFilter(f) {
+    var sel = f.el.getAttribute('data-mc-filter');
+    if (!sel) return;
+    var scope = f.el.closest('.mc-root') || document;
+    var all = f.el.getAttribute('data-all') || 'all';
+    var items;
+    try {
+      items = scope.querySelectorAll(sel);
+    } catch (e) {
+      report(e);
       return;
     }
+    each(items, function (it) {
+      var ks = (it.getAttribute('data-k') || '').split(/\s+/);
+      vis(it, String(f.value) === all || ks.indexOf(String(f.value)) >= 0);
+    });
+    markEdges(scope);
+  }
+
+  function markEdges(scope) {
+    each(scope.querySelectorAll('table'), function (t) {
+      each(t.rows, function (row) {
+        var shownCells = [];
+        each(row.cells, function (c) {
+          c.classList.remove('mc-edge-l', 'mc-edge-r');
+          if (c.style.display !== 'none') shownCells.push(c);
+        });
+        if (shownCells.length) {
+          shownCells[0].classList.add('mc-edge-l');
+          shownCells[shownCells.length - 1].classList.add('mc-edge-r');
+        }
+      });
+    });
+  }
+
+  function setChoice(f, v) {
+    var hit = null;
+    f.buttons.forEach(function (b) {
+      if (!hit && b.getAttribute('data-v') === String(v)) hit = b;
+    });
+    if (!hit) hit = f.buttons[0] || null;
+    f.buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b === hit));
+    });
+    f.value = hit ? toVal(hit.getAttribute('data-v')) : undefined;
+    values[f.key] = f.value;
+    applyFilter(f);
+  }
+
+  function initField(el) {
+    var key = el.getAttribute('data-mc-key');
+    if (!key) return;
+    var tag = el.tagName;
+    var f = { key: key, el: el };
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+      var type = (el.getAttribute('type') || '').toLowerCase();
+      f.kind = tag === 'SELECT' ? 'select' : (type === 'range' || type === 'number' || type === 'checkbox' ? type : 'text');
+      var saved = cache.model[key];
+      if (saved !== undefined && saved !== null) {
+        if (f.kind === 'checkbox') el.checked = !!saved;
+        else el.value = String(saved);
+      }
+      f.out = outputFor(el);
+      values[key] = readField(f);
+      if (f.kind === 'range' || f.kind === 'number' || f.kind === 'text') {
+        el.addEventListener('input', function () { onField(f, false); });
+      }
+      el.addEventListener('change', function () { onField(f, true); });
+      showReadout(f);
+    } else {
+      f.kind = 'choice';
+      f.buttons = Array.prototype.slice.call(el.querySelectorAll('[data-v]'));
+      f.buttons.forEach(function (b) {
+        if (b.tagName === 'BUTTON' && !b.getAttribute('type')) b.type = 'button';
+        b.addEventListener('click', function () {
+          setChoice(f, b.getAttribute('data-v'));
+          runBinders();
+          commit(f);
+        });
+      });
+      var pressed = null;
+      f.buttons.forEach(function (b) {
+        if (!pressed && b.getAttribute('aria-pressed') === 'true') pressed = b;
+      });
+      var startVal = cache.model[key] !== undefined ? cache.model[key] : (pressed ? pressed.getAttribute('data-v') : null);
+      setChoice(f, startVal);
+    }
+    fields.push(f);
+  }
+
+  function initAsk(b) {
+    var m = hostApi();
+    if (!m || typeof m.sendFollowUpMessage !== 'function') {
+      vis(b, false);
+      return;
+    }
+    if (b.tagName === 'BUTTON' && !b.getAttribute('type')) b.type = 'button';
+    if (!b.textContent.trim()) b.textContent = (b.getAttribute('data-mc-ask') || '').slice(0, 24);
+    b.addEventListener('click', function () {
+      var prompt = (b.getAttribute('data-mc-ask') || '').trim();
+      if (!prompt) return;
+      try {
+        var p = m.sendFollowUpMessage({ prompt: prompt });
+        if (p && typeof p.catch === 'function') p.catch(function () { b.disabled = true; });
+      } catch (e) {
+        b.disabled = true;
+      }
+    });
+  }
+
+  function loop(fn, opts) {
+    var o = opts || {};
+    var btn = o.button || document.querySelector('[data-mc-play]');
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var playing = !reduce && !o.paused;
+    var raf = 0;
+    var last = 0;
+    var t = 0;
+    var L = labelsFor(btn || document.body);
+    function sync() {
+      if (!btn) return;
+      btn.textContent = playing ? L.pause : L.play;
+      btn.setAttribute('aria-pressed', String(playing));
+    }
+    function frame(now) {
+      raf = 0;
+      if (!playing) return;
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      t += dt;
+      try {
+        fn(dt, t);
+      } catch (e) {
+        report(e);
+        pause();
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function play() {
+      playing = true;
+      sync();
+      if (!raf) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    }
+    function pause() {
+      playing = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      sync();
+    }
+    if (btn) {
+      if (btn.tagName === 'BUTTON' && !btn.getAttribute('type')) btn.type = 'button';
+      if (!btn.className) btn.className = 'btn btn-sm';
+      btn.addEventListener('click', function () {
+        if (playing) pause();
+        else play();
+      });
+    }
+    try {
+      fn(0, 0);
+    } catch (e) {
+      report(e);
+    }
+    sync();
+    if (playing) raf = requestAnimationFrame(frame);
+    return { play: play, pause: pause, playing: function () { return playing; } };
   }
 
   function validIdx(arr, n) {
@@ -78,9 +417,9 @@
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i];
+      var tmp = a[i];
       a[i] = a[j];
-      a[j] = t;
+      a[j] = tmp;
     }
     return a;
   }
@@ -97,7 +436,7 @@
     });
     if (total < 2) return;
     var L = labelsFor(svg);
-    var saved = (current().priv.mcSteps || [])[idx];
+    var saved = (cache.priv.mcSteps || [])[idx];
     var step = typeof saved === 'number' ? Math.min(total, Math.max(1, saved | 0)) : 1;
     var bar = make('div', 'mc-controls row items-center gap-2');
     var prev = button(L.prev, '');
@@ -110,11 +449,8 @@
     bar.appendChild(pos);
     var stage = svg.closest('.mc-stage');
     var anchor = stage || svg;
-    if (stage) {
-      bar.classList.add('mc-pad');
-    } else {
-      bar.style.marginTop = '8px';
-    }
+    if (stage) bar.classList.add('mc-pad');
+    else bar.style.marginTop = '8px';
     anchor.parentNode.insertBefore(bar, anchor.nextSibling);
 
     function show() {
@@ -139,12 +475,12 @@
     prev.addEventListener('click', function () {
       step = Math.max(1, step - 1);
       show();
-      save();
+      flush();
     });
     next.addEventListener('click', function () {
       step = Math.min(total, step + 1);
       show();
-      save();
+      flush();
     });
     show();
   }
@@ -165,7 +501,7 @@
     var known = [];
     var missed = [];
     var revealed = false;
-    var saved = (current().priv.mcQuizUi || [])[idx];
+    var saved = (cache.priv.mcQuizUi || [])[idx];
     if (saved && validIdx(saved.o, n) && saved.o.length && validIdx(saved.k || [], n) && validIdx(saved.m || [], n)) {
       order = saved.o.slice();
       known = (saved.k || []).slice();
@@ -210,7 +546,7 @@
     function render() {
       var done = pos >= order.length;
       posPill.textContent = Math.min(pos + 1, order.length) + ' / ' + order.length;
-      scorePill.textContent = fmt(L.score, known.length, missed.length);
+      scorePill.textContent = fill(L.score, known.length, missed.length);
       vis(qText, !done);
       vis(aBox, !done && revealed);
       vis(summary, done);
@@ -222,10 +558,10 @@
         var item = data[order[pos]];
         qText.textContent = item.q;
         while (aBox.firstChild) aBox.removeChild(aBox.firstChild);
-        Array.prototype.forEach.call(item.el.childNodes, function (c) { aBox.appendChild(c.cloneNode(true)); });
+        each(item.el.childNodes, function (c) { aBox.appendChild(c.cloneNode(true)); });
       } else {
         while (summary.firstChild) summary.removeChild(summary.firstChild);
-        summary.appendChild(make('p', 'text-sm font-medium', fmt(L.done, known.length, missed.length)));
+        summary.appendChild(make('p', 'text-sm font-medium', fill(L.done, known.length, missed.length)));
         if (missed.length) {
           summary.appendChild(make('p', 'text-xs text-muted', L.missed));
           var ul = make('ul', 'text-sm');
@@ -241,17 +577,17 @@
       pos += 1;
       revealed = false;
       render();
-      save();
+      flush();
     }
 
-    function restart(next) {
-      order = next;
+    function restart(nextOrder) {
+      order = nextOrder;
       pos = 0;
       known = [];
       missed = [];
       revealed = false;
       render();
-      save();
+      flush();
     }
 
     showBtn.addEventListener('click', function () {
@@ -266,48 +602,121 @@
   }
 
   function undo(el) {
-    Array.prototype.forEach.call(el.querySelectorAll('[data-step],[data-say],[data-q]'), function (g) {
+    each(el.querySelectorAll('[data-step],[data-say],[data-q]'), function (g) {
       g.style.display = '';
       g.style.opacity = '';
     });
     var scope = el.closest('.mc-panel') || el.parentNode;
     if (scope) {
-      Array.prototype.forEach.call(scope.querySelectorAll('[data-mc-kit-ui]'), function (u) {
+      each(scope.querySelectorAll('[data-mc-kit-ui]'), function (u) {
         u.parentNode.removeChild(u);
       });
     }
   }
 
-  function init(root) {
-    var scope = root || document;
-    Array.prototype.forEach.call(scope.querySelectorAll('svg[data-mc-steps]'), function (svg, i) {
-      if (svg.getAttribute('data-mc-ready')) return;
-      svg.setAttribute('data-mc-ready', '1');
-      try {
-        initSteps(svg, i);
-      } catch (e) {
-        undo(svg);
-      }
-    });
-    Array.prototype.forEach.call(scope.querySelectorAll('[data-mc-quiz]'), function (box, i) {
-      if (box.getAttribute('data-mc-ready')) return;
-      box.setAttribute('data-mc-ready', '1');
-      try {
-        initQuiz(box, i);
-      } catch (e) {
-        undo(box);
-      }
-    });
-    document.documentElement.setAttribute('data-mc-kit', VERSION);
+  function once(el, fn, undoFn) {
+    if (el.getAttribute('data-mc-ready')) return;
+    el.setAttribute('data-mc-ready', '1');
     try {
-      window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION } }));
+      fn();
     } catch (e) {
-      return;
+      report(e);
+      if (undoFn) undoFn(el);
     }
   }
 
-  window.mcKit = { version: VERSION, init: init };
+  function init(root) {
+    var scope = root || document;
+    each(scope.querySelectorAll('svg[data-mc-steps]'), function (svg, i) {
+      once(svg, function () { initSteps(svg, i); }, undo);
+    });
+    each(scope.querySelectorAll('[data-mc-quiz]'), function (box, i) {
+      once(box, function () { initQuiz(box, i); }, undo);
+    });
+    each(scope.querySelectorAll('[data-mc-key]'), function (el) {
+      once(el, function () { initField(el); });
+    });
+    each(scope.querySelectorAll('[data-mc-ask]'), function (b) {
+      once(b, function () { initAsk(b); });
+    });
+    if (started) runBinders();
+  }
+
+  function onGlobals(e) {
+    var g = e && e.detail && e.detail.globals;
+    var ws = g && g.widgetState;
+    if (!ws) return;
+    var model = ws.modelContent || {};
+    cache.model = Object.assign({}, model);
+    cache.priv = Object.assign({}, ws.privateContent || {});
+    var dirty = false;
+    fields.forEach(function (f) {
+      var v = model[f.key];
+      if (v === undefined || v === values[f.key]) return;
+      if (f.kind === 'choice') {
+        setChoice(f, v);
+      } else {
+        if (f.kind === 'checkbox') f.el.checked = !!v;
+        else f.el.value = String(v);
+        values[f.key] = readField(f);
+        showReadout(f);
+      }
+      dirty = true;
+    });
+    if (dirty) runBinders();
+  }
+
+  function runQueued(fn) {
+    if (typeof fn !== 'function') return;
+    try {
+      fn(api);
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  var api = {
+    version: VERSION,
+    booted: true,
+    init: init,
+    bind: bind,
+    values: function () { return Object.assign({}, values); },
+    get: function (key, fallback) {
+      var v = cache.model[key];
+      return v === undefined ? fallback : v;
+    },
+    set: function (key, value) {
+      cache.model[key] = value;
+      flush();
+    },
+    clamp: clamp,
+    num: num,
+    pct: pct,
+    money: money,
+    delta: delta,
+    fmt: fmt,
+    loop: loop
+  };
+
+  loadCache();
+  window.mcKit = api;
   init();
+  started = true;
+  var queued = window.mcq && typeof window.mcq.length === 'number' ? Array.prototype.slice.call(window.mcq) : [];
+  window.mcq = {
+    push: function () {
+      for (var i = 0; i < arguments.length; i++) runQueued(arguments[i]);
+      return 0;
+    }
+  };
+  queued.forEach(runQueued);
+  window.addEventListener('minimax:set_globals', onGlobals);
+  document.documentElement.setAttribute('data-mc-kit', VERSION);
+  try {
+    window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION } }));
+  } catch (e) {
+    report(e);
+  }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { init(); });
   }

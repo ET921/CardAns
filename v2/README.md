@@ -6,40 +6,35 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 
 | 路徑 | 作用 |
 | --- | --- |
-| `v2/mcode-card-style/SKILL.md` | 類名表、字級、邊框、三層背景、表格規則、mc-kit 元件語法 |
-| `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法與標記模板 |
-| `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 連結載入 |
-| `v2/hooks/mc-kit.js` | 元件庫：分步圖（`data-mc-steps`）、翻卡自測（`data-mc-quiz`）；卡片最後一行載入 |
-| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：自動修正 h1、行內 font-size、缺 mc-root、表格外框；舊版 CSS / mc-kit 連結改成當前版本；用了元件卻缺 mc-kit 時補上；講解類問題的卡片沒有 SVG 時，在顯示前退回一次 |
-| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果。成功時提醒只回一句文字；失敗時把錯誤原因交給模型，要求修正後重送 |
-| `v2/hooks/reply-guard.py` | Stop：本輪完全沒呼叫 show_widget，或本輪的卡片全部失敗時，擋下一次；文字過長只記錄，不擋 |
+| `v2/mcode-card-style/SKILL.md` | 頭尾連結、類名、規則 |
+| `v2/mcode-card-style/references/interactive.md` | mc-kit 寫法；取代 visualize 內建的 interactive.md |
+| `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法 |
+| `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 載入 |
+| `v2/hooks/mc-kit.js` | 元件庫；卡片最後載入 |
+| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框；舊版連結換成 `CSS_VERSION`；用了元件卻缺 mc-kit 時補上；講解類卡片沒有 SVG 時在顯示前退回一次 |
+| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；失敗時把錯誤交給模型修正重送 |
+| `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、或卡片全部失敗時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
-## 元件（mc-kit）
+## mc-kit 元件（v2.6）
 
-```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.5/v2/hooks/mc-base.css'>
-<div class='mc-root stack'>
-  <div class='mc-panel'>
-    <div class='mc-stage'>
-      <svg data-mc-steps viewBox='0 0 600 240'>
-        <g data-step='1'>第 1 步起出現</g>
-        <g data-step='2-2'>只在第 2 步出現</g>
-        <g data-say='1'>第 1 步的說明，之後變淡</g>
-      </svg>
-    </div>
-  </div>
-  <div class='mc-panel' data-mc-quiz>
-    <div class='mc-pad mc-body'><p data-q='問題'>答案</p></div>
-  </div>
-</div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.5/v2/hooks/mc-kit.js'></script>
-```
+| 標記 | 作用 |
+| --- | --- |
+| `svg[data-mc-steps]` + `data-step` / `data-say` | 分步圖：上一步、下一步、步數 |
+| `[data-mc-quiz]` + `p[data-q]` | 翻卡自測；不會的題目存進 `modelContent.mcQuiz` |
+| `input[data-mc-key]`（range、number、checkbox）、`select[data-mc-key]` | 夾值、`<output>` 讀數、aria-valuetext、存檔與還原 |
+| `.segmented[data-mc-key]` + `button[data-v]` | 單選；加 `data-mc-filter='選擇器'` 可篩列或篩欄 |
+| `button[data-mc-ask]` | 追問；宿主不支援時隱藏 |
+| `button[data-mc-play]` + `kit.loop(fn)` | 播放 / 暫停；減少動態時預設暫停 |
+| `(window.mcq = window.mcq || []).push(function (kit) { … })` | 計算邏輯；不論 script 載入先後都會執行。`kit.bind`、`get`、`set`、`clamp`、`num`、`pct`、`money`、`delta`、`loop` |
 
-- 按鈕、步數、自測進度由 mc-kit 產生，不產生任何 id，所以不會撞 id。
-- 標為「不會」的題目寫進卡片狀態 `modelContent.mcQuiz`，下一輪模型讀得到。
-- mc-kit 沒載入時，分步圖顯示完整最後一步，自測列出全部題目與答案。
-- 按鈕文字依卡片文字自動選繁中、簡中或英文；也可用 `lang` 屬性指定。
+mc-kit 不產生 id，所以不會造成 duplicate_id。
+
+## 表格左右留白
+
+App 卡片 sandbox 內建的表格樣式是 `.table-sm th, .table-sm td { padding: 8px 16px 8px 0 }`，基礎 `:where(th, td)` 也是左內距 0、最後一欄右內距 0，所以第一欄會貼著邊框。mc-base.css 對 `.mc-root` 內所有表格的頭尾格設 14px（約 4 個半形空格）；篩欄後由 mc-kit 標記每列可見的頭尾格；表格直接放在 `.mc-panel` 時，內層外框改為無框，避免兩條線。
+
+v2.6 用 App 自己的 runtime.js 與 visualize.css（從本機安裝包讀出，不在此 repo）渲染測試：8 種表格擺法、舊版連結、無連結、深色主題、篩掉第一欄或最後一欄，邊框到文字的距離都是 14px。
 
 ## 安裝（MiniMax Code，macOS / Linux）
 
@@ -50,7 +45,7 @@ cp /tmp/html-ans-v2/v2/hooks/*.py /tmp/html-ans-v2/v2/hooks/mc-base.css ~/.minim
 cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 ```
 
-1. 把 `hooks.example.json` 的內容合併進 `~/.minimax/hooks.json`，保留 `"enabled": true`，並依實際 python3 路徑調整 command。
+1. 把 `hooks.example.json` 合併進 `~/.minimax/hooks.json`，保留 `"enabled": true`，並依實際 python3 路徑調整 command。
 2. 把下方全域規則加進 `~/.minimax/AGENTS.md`。
 3. 新對話才會載入新規則；hooks 從下一則訊息起生效。
 
@@ -65,16 +60,14 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前版本 v2.5；CSS 與 mc-kit 用同一個 tag。
-- jsDelivr 的 `@v2` 分支與 `@2` 範圍寫法實測回傳 404，所以固定版本號。
-- 改 CSS 或 mc-kit.js 時：提交、打新 tag、把 `card-guard.py` 的 `CSS_VERSION` 與 SKILL.md、vibe-widget.md 裡的連結改成新版。card-guard 會把舊版連結改成 `CSS_VERSION`。
+- 目前 v2.6；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 
 ## 已知限制
 
-- 不要在 Stop hook 因文字過長而擋下：重試時模型會再畫一張同樣的卡，對話裡出現重複回覆。
-- show_widget 驗證在 PreToolUse 之後；只有 PostToolUse 看得到真實結果，所以「卡片已顯示」的提示放在 PostToolUse。
-- 對話紀錄存的是模型原文；hook 改寫的 HTML 可能不會保留在重載畫面，所以 SKILL.md 要求模型自己寫 CSS link 與 mc-kit script。
-- 元件的按鈕在卡片串流完、script 執行後才出現；串流期間先顯示完整內容。
-- reply-guard 依賴對話紀錄檔判斷本輪是否出卡；若紀錄尚未寫入，可能誤擋一次，不會迴圈。
+- 不要在 Stop hook 因文字過長而擋下：重試時模型會再畫一張同樣的卡。
+- 對話紀錄存的是模型原文；hook 改寫的 HTML 可能不會保留在重載畫面，所以 SKILL.md 要求模型自己寫 CSS 與 mc-kit 連結。
+- visualize 內建的 SKILL.md 與 interactive.md 是 App 檔案，這裡不修改；mcode-card-style 的 interactive.md 指示模型改讀自己的版本。
+- 寬表格被 App 自動加上橫向捲動時，右側留白隨捲動位置而定。
 - 識圖 hook 不在此 repo。

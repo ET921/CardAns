@@ -15,7 +15,7 @@ DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|THREE\.|vibe-3d", re.I)
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-CSS_VERSION = "v2.5"
+CSS_VERSION = "v2.6"
 LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
 KIT_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-kit.js"
 
@@ -90,7 +90,7 @@ def fix_html(html):
     if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
         out = '<div class="mc-root stack">' + out + "</div>"
         notes.append("補最外層 mc-root")
-    if re.search(r"data-mc-(steps|quiz)", out) and "mc-kit.js" not in out:
+    if re.search(r"data-mc-(steps|quiz|key|ask|play)|window\.mcq|\bmcq\.push|\bmcKit\.", out) and "mc-kit.js" not in out:
         out = out + "<script src='" + KIT_URL + "'></script>"
         notes.append("補上 mc-kit.js 載入")
     if 'id="mc-base"' not in out and BASE_LINK not in out:

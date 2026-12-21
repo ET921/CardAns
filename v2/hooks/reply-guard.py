@@ -61,6 +61,7 @@ def turn_info(path, turn_id):
     seen = False
     widgets = []
     results = {}
+    waiting = False
     user_text = ""
     for o in rows:
         if o.get("turn_id") != turn_id:
@@ -77,6 +78,8 @@ def turn_info(path, turn_id):
             for b in c:
                 if isinstance(b, dict) and b.get("type") == "toolCall" and b.get("name") == "show_widget":
                     widgets.append(widget_html(b))
+        if m.get("role") == "toolResult" and m.get("toolName") == "task" and "task_background" in json.dumps(c, ensure_ascii=False):
+            waiting = True
         if m.get("role") == "toolResult" and m.get("toolName") == "show_widget":
             det = m.get("details") or {}
             ok = det.get("ok") is True and not m.get("isError")
@@ -85,7 +88,7 @@ def turn_info(path, turn_id):
                 parts = c if isinstance(c, list) else [{"text": str(c)}]
                 err = " ".join(str(p.get("text", "")) for p in parts if isinstance(p, dict))[:300]
             results[m.get("toolCallId")] = (ok, err)
-    return seen, widgets, REMINDER.sub("", user_text).strip(), results
+    return seen, widgets, REMINDER.sub("", user_text).strip(), results, waiting
 
 
 def main():
@@ -113,10 +116,12 @@ def main():
     path = messages_path(d.get("session_id"))
     if path:
         try:
-            seen, widgets, user, results = turn_info(path, d.get("turn_id"))
+            seen, widgets, user, results, waiting = turn_info(path, d.get("turn_id"))
             ok_n = sum(1 for v in results.values() if v[0])
             failed = [v[1] for v in results.values() if not v[0]]
-            if seen and not widgets and not PLAIN.search(user):
+            if waiting and not widgets:
+                pass
+            elif seen and not widgets and not PLAIN.search(user):
                 block = "本輪還沒有用 show_widget 出卡。請用一張卡片放完整內容(mc-panel 分段),再用一句 60 字內的文字收尾;不要重述上一段文字。"
             elif seen and widgets and failed and ok_n == 0:
                 reason = re.sub(r'[\\"{}]', "", failed[-1])

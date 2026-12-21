@@ -89,36 +89,29 @@ def main():
     msg = (d.get("last_assistant_message") or "").strip()
     if not msg or "<deliver-assets" in msg:
         return
-    bad = []
-    need_diagram = False
+    notes = []
     if re.search(r"(?m)^\s*(?:[-*+\u2022]|\d+[.)\u3001]|#{1,6}\s)", msg):
-        bad.append("含清單或標題")
+        notes.append("含清單或標題")
     if "\n" in msg:
-        bad.append("分成多行")
+        notes.append("分成多行")
     plain = re.sub(r"\s+", " ", msg)
     if len([s for s in re.split(r"[。！？!?]+", plain) if s.strip()]) > 1:
-        bad.append("超過一句")
+        notes.append("超過一句")
     if len(plain) > 60:
-        bad.append("超過 60 字")
+        notes.append("超過 60 字")
     seen = widgets = None
+    block = False
     path = messages_path(d.get("session_id"))
     if path:
         try:
             seen, widgets, user = turn_info(path, d.get("turn_id"))
             if seen and not widgets and not PLAIN.search(user):
-                bad.append("本輪沒有呼叫 show_widget")
-            elif seen and widgets and len(user) <= 200 and EXPLAIN.search(user) and not NO_DIAGRAM.search(user) \
-                    and not any(DIAGRAM.search(h) for h in widgets):
-                bad.append("講解類回覆缺少圖解")
-                need_diagram = True
+                block = True
         except OSError:
             pass
-    log("turn=%s seen=%s widgets=%s bad=%s len=%d" % (d.get("turn_id"), seen, len(widgets) if widgets is not None else None, bad, len(plain)))
-    if bad:
-        tip = "全文放進 show_widget 卡片(mc-panel 分段),卡片外只留一句 60 字內的結論。"
-        if need_diagram:
-            tip += "講解類請依 mcode-card-style/references/vibe-widget.md 在卡片內加入分步 SVG 圖解。"
-        sys.stderr.write("回覆不符規範(" + "、".join(bad) + ")。" + tip)
+    log("turn=%s seen=%s widgets=%s block=%s notes=%s len=%d" % (d.get("turn_id"), seen, len(widgets) if widgets is not None else None, block, notes, len(plain)))
+    if block:
+        sys.stderr.write("本輪還沒有用 show_widget 出卡。請用一張卡片放完整內容(mc-panel 分段),再用一句 60 字內的文字收尾;不要重述上一段文字。")
         sys.exit(2)
 
 

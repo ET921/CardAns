@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """PreToolUse(show_widget): auto-fix common spec violations and inject only the card CSS the card uses."""
+import base64
+import glob
 import json
 import os
 import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.expanduser("~/.minimax")
+EXPLAIN = re.compile(r"什麼是|什么是|是什麼|是什么|原理|怎麼運作|怎么运作|如何運作|運作方式|機制|机制|講解|讲解|解釋一下|解释一下|圖解|图解|explain|how does|what is", re.I)
+NO_DIAGRAM = re.compile(r"不用圖|不要圖|不需要圖|no diagram", re.I)
+DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|THREE\.|vibe-3d", re.I)
+REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
 CSS_VERSION = "v2.4"
@@ -90,6 +97,72 @@ def fix_html(html):
     return out, notes
 
 
+def user_text_for(data):
+    sid = data.get("session_id")
+    if not sid:
+        return ""
+    suffix = "session_" + base64.b64encode(sid.encode()).decode().rstrip("=")
+    hits = glob.glob(os.path.join(DATA, "v2", "sessions", "*", "*", "*", "*" + suffix, "messages.jsonl"))
+    if not hits:
+        return ""
+    turn_id = data.get("turn_id")
+    first = ""
+    last = ""
+    try:
+        with open(hits[0], encoding="utf-8") as f:
+            for line in f:
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                m = o.get("message") or {}
+                if m.get("role") != "user":
+                    continue
+                c = m.get("content")
+                text = c if isinstance(c, str) else " ".join(b.get("text", "") for b in (c or []) if isinstance(b, dict) and b.get("type") == "text")
+                text = REMINDER.sub("", text).strip()
+                if not text or text.startswith("回覆不符規範"):
+                    continue
+                if turn_id and o.get("turn_id") == turn_id and not first:
+                    first = text
+                last = text
+    except OSError:
+        return ""
+    return first or last
+
+
+def denied_before(key):
+    d = os.environ.get("MINIMAX_HOOKS_DATA")
+    if not d:
+        return True
+    path = os.path.join(d, "diagram-denied.txt")
+    try:
+        seen = set(open(path, encoding="utf-8").read().split())
+    except OSError:
+        seen = set()
+    if key in seen:
+        return True
+    try:
+        os.makedirs(d, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(key + "\n")
+    except OSError:
+        return True
+    return False
+
+
+def log(data, note):
+    d = os.environ.get("MINIMAX_HOOKS_DATA")
+    if not d:
+        return
+    try:
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "card-guard.log"), "a", encoding="utf-8") as f:
+            f.write("keys=%s turn=%s %s\n" % (sorted(data.keys()), data.get("turn_id"), note))
+    except OSError:
+        pass
+
+
 def main():
     try:
         data = json.loads(sys.stdin.read() or "{}")
@@ -100,13 +173,21 @@ def main():
     if not isinstance(html, str):
         return
     out, notes = fix_html(html)
-    if out == html:
-        return
-    new_input = dict(inp)
-    new_input["html"] = out
-    hso = {"hookEventName": "PreToolUse", "updatedInput": new_input}
-    if notes:
-        hso["additionalContext"] = "card-guard 已自動修正:" + "、".join(notes) + "。基準 CSS 由 hook 注入,不用自寫。"
+    user = user_text_for(data)
+    if user and len(user) <= 200 and EXPLAIN.search(user) and not NO_DIAGRAM.search(user) and not DIAGRAM.search(out):
+        key = "%s:%s" % (data.get("session_id"), data.get("turn_id") or hash(user))
+        if not denied_before(key):
+            log(data, "deny-no-diagram")
+            emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                  "permissionDecisionReason": "講解類問題的卡片要有一幅 SVG 圖解。請讀 mcode-card-style/references/vibe-widget.md，把分步圖加進同一張卡片，再呼叫一次 show_widget。這張卡還沒顯示，不會重複。"}})
+    log(data, "ok notes=%s" % notes)
+    context = ("card-guard 已自動修正:" + "、".join(notes) + "。") if notes else ""
+    context += "卡片已送出,不要再呼叫 show_widget。接下來只用一句 60 字內的文字收尾,不要重述卡片內容。"
+    hso = {"hookEventName": "PreToolUse", "additionalContext": context}
+    if out != html:
+        new_input = dict(inp)
+        new_input["html"] = out
+        hso["updatedInput"] = new_input
     emit({"hookSpecificOutput": hso})
 
 

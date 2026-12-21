@@ -9,8 +9,8 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片，
 | `v2/mcode-card-style/SKILL.md` | 類名表、字級、邊框、三層背景、表格規則 |
 | `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解畫法與模板 |
 | `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 連結載入 |
-| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：自動修正 h1、行內 font-size、缺 mc-root、表格外框；缺 CSS link 時補樣式；舊版連結改成當前版本 |
-| `v2/hooks/reply-guard.py` | Stop：本輪沒呼叫 show_widget、卡片外超過一句或 60 字、講解類缺圖解時擋下一次 |
+| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：自動修正 h1、行內 font-size、缺 mc-root、表格外框；缺 CSS link 時補樣式；舊版連結改成當前版本；講解類問題的卡片沒有 SVG 時，在顯示前退回一次；卡片送出後提醒只回一句文字 |
+| `v2/hooks/reply-guard.py` | Stop：只在本輪完全沒呼叫 show_widget 時擋下一次；文字過長只記錄，不擋 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
 ## 安裝（MiniMax Code，macOS / Linux）
@@ -43,6 +43,8 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 - 新打的 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/mc-base.css` 清快取後重試。
 
 ## 已知限制
+
+- 不要在 Stop hook 因文字過長而擋下：重試時模型會再畫一張同樣的卡，對話裡出現重複回覆（實測 21:45 的對話）。
 
 - 對話紀錄只存模型原文；hook 注入或改寫的內容是否保留在展開檢視，尚未驗證，所以 SKILL.md 要求模型自己寫 CSS link。
 - reply-guard 依賴對話紀錄檔判斷本輪是否出卡；若紀錄尚未寫入，可能誤擋一次，不會迴圈（有 stop_hook_active 檢查）。

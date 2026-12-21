@@ -1,0 +1,32 @@
+/* vibe-learning style figures for answer-me-with-html (injected by vibe.mjs) */
+.vibe-draw, .vibe-steps { margin: 0; padding: 0; }
+.vibe-draw > svg, .vibe-steps > svg { display: block; width: 100%; height: auto; font-family: var(--font-sans); }
+.vibe-steps:focus { outline: none; }
+.vibe-steps:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.vibe-steps figcaption, .vibe-draw figcaption { margin-top: 10px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.vibe-steps [data-step], .vibe-steps [data-say] { transition: opacity .35s ease; }
+.vibe-off { opacity: 0 !important; visibility: hidden; transition: none !important; }
+.vibe-said { opacity: .42; }
+.vibe-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); font-family: var(--font-sans); }
+.vibe-btn { font: inherit; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--paper); border: var(--bw, 1px) solid var(--line-2); border-radius: 8px; padding: 4px 11px; cursor: pointer; }
+.vibe-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.vibe-btn:active:not(:disabled) { transform: translateY(1px); }
+.vibe-btn:disabled { opacity: .35; cursor: default; }
+.vibe-btn:focus-visible, .vibe-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vibe-count { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 2.8em; text-align: center; white-space: nowrap; }
+.vibe-dots { display: flex; align-items: center; gap: 7px; margin-left: auto; padding: 4px 2px; }
+.vibe-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--line-2); cursor: pointer; transition: transform .2s, background .2s; }
+.vibe-dot.on { background: var(--accent); transform: scale(1.3); }
+/* three.js host */
+.vibe-3d { position: relative; width: 100%; min-height: 240px; overflow: hidden; border: var(--bw, 1px) solid var(--line-2); border-radius: var(--radius, 8px); background: var(--fill); touch-action: none; cursor: grab; }
+.vibe-3d:active { cursor: grabbing; }
+.vibe-3d canvas { display: block; }
+.vibe-3d-hint { position: absolute; left: 10px; bottom: 8px; font: 12px/1.4 var(--font-sans); color: var(--ink-3); pointer-events: none; user-select: none; -webkit-user-select: none; }
+@media print {
+  .vibe-bar, .vibe-3d-hint { display: none !important; }
+  .vibe-off { opacity: 1 !important; visibility: visible !important; }
+  .vibe-said { opacity: 1 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vibe-steps [data-step], .vibe-steps [data-say], .vibe-dot { transition: none; }
+}

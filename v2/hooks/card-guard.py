@@ -7,6 +7,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
+BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
+LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.2/v2/hooks/mc-base.css"
 
 
 def emit(obj):
@@ -36,11 +38,11 @@ def fix_tables(html):
     for m in re.finditer(r"<table\b([^>]*)>[\s\S]*?</table\s*>", html, re.I):
         block = m.group(0)
         if "mc-table" not in m.group(1):
-            if re.search(r"class\s*=\s*\"", m.group(1)):
-                block = re.sub(r"(<table\b[^>]*?class\s*=\s*\")", r"\1mc-table ", block, count=1, flags=re.I)
+            if re.search(r"class\s*=\s*[\"']", m.group(1)):
+                block = re.sub(r"(<table\b[^>]*?class\s*=\s*[\"'])", r"\1mc-table ", block, count=1, flags=re.I)
             else:
                 block = re.sub(r"<table\b", '<table class="table table-sm mc-table"', block, count=1, flags=re.I)
-        wrapped = re.search(r'class="[^"]*\bmc-tablewrap\b[^"]*"[^>]*>\s*$', html[:m.start()])
+        wrapped = re.search(r"""class=["'][^"']*\bmc-tablewrap\b[^"']*["'][^>]*>\s*$""", html[:m.start()])
         out.append(html[pos:m.start()])
         out.append(block if wrapped else '<div class="mc-tablewrap">' + block + "</div>")
         pos = m.end()
@@ -75,10 +77,11 @@ def fix_html(html):
     if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
         out = '<div class="mc-root stack">' + out + "</div>"
         notes.append("補最外層 mc-root")
-    if 'id="mc-base"' not in out:
+    if 'id="mc-base"' not in out and BASE_LINK not in out:
         css = needed_css(out)
         if css:
             out = '<style id="mc-base">' + css + "</style>" + out
+        notes.append("卡片缺 CSS link,展開檢視會無樣式;請在第一行加 <link rel='stylesheet' href='" + LINK_URL + "'>")
     return out, notes
 
 

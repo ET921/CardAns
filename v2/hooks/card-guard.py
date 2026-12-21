@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""PreToolUse(show_widget) harness guard: inject canonical card CSS, wrap mc-tables, reject off-spec cards."""
+"""PreToolUse(show_widget): auto-fix common spec violations and inject only the card CSS the card uses."""
 import json
 import os
 import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE_CSS = open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().strip()
+CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 
 
 def emit(obj):
@@ -14,9 +14,72 @@ def emit(obj):
     sys.exit(0)
 
 
-def deny(reason):
-    emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                 "permissionDecisionReason": reason}})
+def needed_css(html):
+    used = set(re.findall(r"mc-[a-z0-9-]+", html))
+    keep = []
+    for line in CSS_LINES:
+        sel = line.split("{", 1)[0]
+        keys = [c for c in re.findall(r"\.(mc-[a-z0-9-]+)", sel) if c != "mc-root"]
+        if not keys:
+            keep.append(line)
+        elif keys[0] == "mc-tablewrap":
+            if "mc-table" in used or "mc-tablewrap" in used:
+                keep.append(line)
+        elif keys[0] in used:
+            keep.append(line)
+    return "\n".join(keep)
+
+
+def fix_tables(html):
+    out = []
+    pos = 0
+    for m in re.finditer(r"<table\b([^>]*)>[\s\S]*?</table\s*>", html, re.I):
+        block = m.group(0)
+        if "mc-table" not in m.group(1):
+            if re.search(r"class\s*=\s*\"", m.group(1)):
+                block = re.sub(r"(<table\b[^>]*?class\s*=\s*\")", r"\1mc-table ", block, count=1, flags=re.I)
+            else:
+                block = re.sub(r"<table\b", '<table class="table table-sm mc-table"', block, count=1, flags=re.I)
+        wrapped = re.search(r'class="[^"]*\bmc-tablewrap\b[^"]*"[^>]*>\s*$', html[:m.start()])
+        out.append(html[pos:m.start()])
+        out.append(block if wrapped else '<div class="mc-tablewrap">' + block + "</div>")
+        pos = m.end()
+    out.append(html[pos:])
+    return "".join(out)
+
+
+def fix_html(html):
+    notes = []
+    out = html
+    new = re.sub(r"<!doctype[^>]*>|</?(?:html|head|body)\b[^>]*>", "", out, flags=re.I)
+    if new != out:
+        notes.append("移除 html/head/body 外殼")
+        out = new
+    if re.search(r"<h1[\s>]", out, re.I):
+        out = re.sub(r"<h1\b[^>]*>", '<p class="text-lg font-medium">', out, flags=re.I)
+        out = re.sub(r"</h1\s*>", "</p>", out, flags=re.I)
+        notes.append("h1 改為 text-lg font-medium")
+
+    def strip_fs(m):
+        return m.group(1) + re.sub(r"font-size\s*:[^;]*;?", "", m.group(2)) + m.group(3)
+
+    new = re.sub(r'(style\s*=\s*")([^"]*)(")', strip_fs, out, flags=re.I)
+    new = re.sub(r"(style\s*=\s*')([^']*)(')", strip_fs, new, flags=re.I)
+    if new != out:
+        notes.append("移除行內 font-size")
+        out = new
+    new = fix_tables(out)
+    if new != out:
+        notes.append("表格補 mc-table 與 mc-tablewrap")
+        out = new
+    if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
+        out = '<div class="mc-root stack">' + out + "</div>"
+        notes.append("補最外層 mc-root")
+    if 'id="mc-base"' not in out:
+        css = needed_css(out)
+        if css:
+            out = '<style id="mc-base">' + css + "</style>" + out
+    return out, notes
 
 
 def main():
@@ -28,34 +91,15 @@ def main():
     html = inp.get("html")
     if not isinstance(html, str):
         return
-    problems = []
-    if not re.search(r'class="[^"]*\bmc-root\b', html) and not re.search(r"class='[^']*\bmc-root\b", html):
-        problems.append('最外層缺少 class="mc-root stack" 容器')
-    if re.search(r"<h1[\s>]", html, re.I):
-        problems.append("卡片內不可使用 h1")
-    for m in re.finditer(r'<[^>]+\bstyle\s*=\s*["\']([^"\']*)["\'][^>]*>', html, re.S | re.I):
-        if re.search(r"font-size\s*:", m.group(1), re.I):
-            problems.append("不可用行內 style 寫 font-size,請改用 text-lg/text-sm/text-xs 或 mc-num")
-            break
-    if problems:
-        deny("卡片不符合 mcode-card-style:" + ";".join(problems) + "。請依 mcode-card-style skill 重寫後再呼叫 show_widget。")
-    out = html
-    pieces = []
-    pos = 0
-    for m in re.finditer(r"<table\b[^>]*\bmc-table\b[^>]*>[\s\S]*?</table\s*>", out):
-        before = out[:m.start()]
-        if re.search(r'<div[^>]*class="[^"]*\bmc-tablewrap\b[^"]*"[^>]*>\s*$', before):
-            continue
-        pieces.append(out[pos:m.start()])
-        pieces.append('<div class="mc-tablewrap">' + m.group(0) + "</div>")
-        pos = m.end()
-    pieces.append(out[pos:])
-    out = "".join(pieces)
-    if 'id="mc-base"' not in out:
-        out = '<style id="mc-base">' + BASE_CSS + "</style>" + out
+    out, notes = fix_html(html)
+    if out == html:
+        return
     new_input = dict(inp)
     new_input["html"] = out
-    emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": new_input}})
+    hso = {"hookEventName": "PreToolUse", "updatedInput": new_input}
+    if notes:
+        hso["additionalContext"] = "card-guard 已自動修正:" + "、".join(notes) + "。基準 CSS 由 hook 注入,不用自寫。"
+    emit({"hookSpecificOutput": hso})
 
 
 if __name__ == "__main__":

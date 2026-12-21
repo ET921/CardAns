@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "show_widget",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "卡片樣式守門",
+            "command": "python3 \"$HOME/.minimax/hook-scripts/card-guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "name": "卡片文字守門",
+            "command": "python3 \"$HOME/.minimax/hook-scripts/reply-guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

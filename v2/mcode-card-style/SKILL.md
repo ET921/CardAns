@@ -12,7 +12,7 @@ description: >-
 ## 第一行固定放 CSS link
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.2/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2/v2/hooks/mc-base.css'>
 ```
 
 不要自寫基準 `<style>`。link 寫進卡片原文，展開檢視、重新載入歷史時才仍有樣式；hook 只能改即時畫面，缺 link 時才補注入。hook 也會自動修正 h1、行內 font-size、缺 `.mc-root`、未包外框的表格。
@@ -50,7 +50,7 @@ description: >-
 ## 骨架
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.2/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2/v2/hooks/mc-base.css'>
 <div class='mc-root stack'>
   <p class='text-lg font-medium'>一句結論</p>
   <div class='mc-panel'>

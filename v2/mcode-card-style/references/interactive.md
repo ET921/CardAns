@@ -55,6 +55,7 @@
 - `kit.get(key, 預設)`、`kit.set(key, 值)`：讀寫卡片狀態，下一輪模型看得到；總量不超過 16 KiB，不要每幀存。
 - `kit.clamp(v, lo, hi, 預設)`、`kit.num(v, 位)`、`kit.pct(v, 位)`、`kit.money(v, 幣別)`、`kit.delta(v, 位)`。例：`kit.money(30000, 'HKD')` 是 `HK$30,000`，`kit.pct(0.25)` 是 `25%`，`kit.delta(3)` 是 `+3`。
 - `kit.loop(fn)`：播放時每幀呼叫 `fn(dt, t)`（秒），回傳 `{ play, pause }`。
+- 公式：用 `[data-mc-math]` 標記，mc-kit 會自動渲染並發 `mc-kit:math` 事件；一般不用自己呼叫 `kit.math()`。
 - 選元素用 class；畫 SVG 幾何時只改專用 `<g>` 的內容。
 
 ## 不要

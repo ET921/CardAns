@@ -10,13 +10,13 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `v2/mcode-card-style/references/interactive.md` | mc-kit 寫法；取代 visualize 內建的 interactive.md |
 | `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法 |
 | `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 載入 |
-| `v2/hooks/mc-kit.js` | 元件庫；卡片最後載入 |
+| `v2/hooks/mc-kit.js` | 元件庫與 KaTeX 公式渲染；卡片最後載入 |
 | `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框；舊版連結換成 `CSS_VERSION`；用了元件卻缺 mc-kit 時補上；講解類卡片沒有 SVG 時在顯示前退回一次 |
 | `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；失敗時把錯誤交給模型修正重送 |
 | `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、或卡片全部失敗時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
-## mc-kit 元件（v2.6）
+## mc-kit 元件（v2.7）
 
 | 標記 | 作用 |
 | --- | --- |
@@ -27,8 +27,23 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `button[data-mc-ask]` | 追問；宿主不支援時隱藏 |
 | `button[data-mc-play]` + `kit.loop(fn)` | 播放 / 暫停；減少動態時預設暫停 |
 | `(window.mcq = window.mcq || []).push(function (kit) { … })` | 計算邏輯；不論 script 載入先後都會執行。`kit.bind`、`get`、`set`、`clamp`、`num`、`pct`、`money`、`delta`、`loop` |
+| `[data-mc-math]`、`[data-mc-math="block"]` | KaTeX 0.16.11 公式；有公式才從 jsDelivr 載入 CSS 與 JS，失敗時保留原始 TeX |
 
 mc-kit 不產生 id，所以不會造成 duplicate_id。
+
+## 公式（KaTeX 0.16.11）
+
+卡片內用 `data-mc-math`，寫 LaTeX 本體（不要包 `$`）：
+
+```html
+<span data-mc-math>E = mc^2</span>
+<div data-mc-math="block">u = (1-\xi)\,u_{\text{MLP}} + \xi\,u_{\text{KAN}}</div>
+```
+
+- mc-kit 偵測到 `[data-mc-math]` 才 lazy load `katex.min.css`（23,335 bytes）與 `katex.min.js`（275,414 bytes）自 jsDelivr，字型由同一 CDN 提供；卡片沒有公式就不請求。
+- 行內用 `<span data-mc-math>`，區塊用 `data-mc-math="block"`（過寬可橫向捲動）。
+- 解析錯誤或 CDN 失敗時保留原始 TeX、標 `data-mc-math-error`，不影響其他內容。
+- 渲染完成會發 `mc-kit:math` 事件（`{ ok, rendered, failed, version }`）；`kit.math(scope)` 可手動重跑。不自動解析 `$…$`。
 
 ## 表格左右留白
 
@@ -60,7 +75,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v2.6；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v2.7；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 
@@ -70,6 +85,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 - 對話紀錄存的是模型原文；hook 改寫的 HTML 可能不會保留在重載畫面，所以 SKILL.md 要求模型自己寫 CSS 與 mc-kit 連結。
 - visualize 內建的 SKILL.md 與 interactive.md 是 App 檔案，這裡不修改；mcode-card-style 的 interactive.md 指示模型改讀自己的版本。
 - 寬表格被 App 自動加上橫向捲動時，右側留白隨捲動位置而定。
+- KaTeX（0.16.11）由 jsDelivr 載入，只有卡片含 `[data-mc-math]` 才會請求；離線或 CDN 失敗時公式以原始 TeX 顯示。不自動解析 `$…$`，卡片內要用 `data-mc-math`。
 - 識圖 hook 不在此 repo。
 
 ## Demo 影片

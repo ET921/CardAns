@@ -1,7 +1,10 @@
-/*! mc-kit.js v2.6 | MIT | https://github.com/ET921/html-ans/tree/v2 */
+/*! mc-kit.js v2.7 | MIT | https://github.com/ET921/html-ans/tree/v2 */
 (function () {
   'use strict';
-  var VERSION = '2.6';
+  var VERSION = '2.7';
+  var KATEX_VERSION = '0.16.11';
+  var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@' + KATEX_VERSION + '/dist/';
+  var katexState = { loading: false, failed: false, queue: [] };
   var prior = window.mcKit;
   if (prior && prior.booted && parseFloat(prior.version) >= parseFloat(VERSION)) return;
 
@@ -625,6 +628,90 @@
     }
   }
 
+  function ensureKaTeX(done) {
+    if (window.katex && typeof window.katex.render === 'function') {
+      done(true);
+      return;
+    }
+    katexState.queue.push(done);
+    if (katexState.loading || katexState.failed) return;
+    katexState.loading = true;
+    function flush(ok) {
+      katexState.loading = false;
+      if (!ok) katexState.failed = true;
+      var q = katexState.queue;
+      katexState.queue = [];
+      each(q, function (fn) {
+        try {
+          fn(ok);
+        } catch (e) {
+          report(e);
+        }
+      });
+    }
+    try {
+      if (!document.querySelector('link[data-mc-katex]')) {
+        var css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = KATEX_BASE + 'katex.min.css';
+        css.setAttribute('data-mc-katex', '');
+        document.head.appendChild(css);
+      }
+      var script = document.createElement('script');
+      script.src = KATEX_BASE + 'katex.min.js';
+      script.async = true;
+      script.setAttribute('data-mc-katex', '');
+      script.onload = function () {
+        flush(!!(window.katex && typeof window.katex.render === 'function'));
+      };
+      script.onerror = function () {
+        flush(false);
+      };
+      document.head.appendChild(script);
+    } catch (e) {
+      flush(false);
+    }
+  }
+
+  function initMath(scope) {
+    var items = [];
+    each((scope || document).querySelectorAll('[data-mc-math]'), function (el) {
+      if (el.getAttribute('data-mc-math-done')) return;
+      el.setAttribute('data-mc-math-done', '1');
+      if (!el.hasAttribute('data-mc-tex')) el.setAttribute('data-mc-tex', el.textContent || '');
+      items.push(el);
+    });
+    if (!items.length) return;
+    ensureKaTeX(function (ok) {
+      var rendered = 0;
+      var failed = 0;
+      each(items, function (el) {
+        var tex = el.getAttribute('data-mc-tex') || '';
+        var mode = (el.getAttribute('data-mc-math') || '').toLowerCase();
+        var display = mode === 'block' || mode === 'display';
+        if (!ok) {
+          failed += 1;
+          el.setAttribute('data-mc-math-error', 'load');
+          return;
+        }
+        try {
+          window.katex.render(tex, el, { displayMode: display, throwOnError: true, strict: 'ignore', trust: false });
+          el.removeAttribute('data-mc-math-error');
+          rendered += 1;
+        } catch (e) {
+          failed += 1;
+          el.textContent = tex;
+          el.setAttribute('data-mc-math-error', 'parse');
+        }
+      });
+      try {
+        window.dispatchEvent(new CustomEvent('mc-kit:math', { detail: { ok: failed === 0, rendered: rendered, failed: failed, version: KATEX_VERSION } }));
+      } catch (e) {
+        report(e);
+      }
+    });
+  }
+
   function init(root) {
     var scope = root || document;
     each(scope.querySelectorAll('svg[data-mc-steps]'), function (svg, i) {
@@ -639,6 +726,7 @@
     each(scope.querySelectorAll('[data-mc-ask]'), function (b) {
       once(b, function () { initAsk(b); });
     });
+    initMath(scope);
     if (started) runBinders();
   }
 
@@ -695,7 +783,9 @@
     money: money,
     delta: delta,
     fmt: fmt,
-    loop: loop
+    loop: loop,
+    math: initMath,
+    katexVersion: KATEX_VERSION
   };
 
   loadCache();

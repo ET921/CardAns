@@ -71,3 +71,11 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 - visualize 內建的 SKILL.md 與 interactive.md 是 App 檔案，這裡不修改；mcode-card-style 的 interactive.md 指示模型改讀自己的版本。
 - 寬表格被 App 自動加上橫向捲動時，右側留白隨捲動位置而定。
 - 識圖 hook 不在此 repo。
+
+## Demo 影片
+
+2026-12-22 錄製的 12 秒操作示範：
+
+- [demo-2026-12-22.mp4](media/demo-2026-12-22.mp4)（391 KB，H.264，適合在 GitHub 直接預覽）
+- [demo-2026-12-22.mov](media/demo-2026-12-22.mov)（原始檔，2.2 MB，2164×1666，12.3 秒）
+

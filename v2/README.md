@@ -74,8 +74,10 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## Demo 影片
 
-2026-12-22 錄製的 12 秒操作示範：
+2026-12-22 錄製的 12 秒操作示範。GitHub README 會移除 `<video>` 標籤，所以內嵌動畫 GIF（960×739，約 0.95 MB）直接在頁面播放；要看原畫質請開下面兩個檔案：
 
-- [demo-2026-12-22.mp4](media/demo-2026-12-22.mp4)（391 KB，H.264，適合在 GitHub 直接預覽）
-- [demo-2026-12-22.mov](media/demo-2026-12-22.mov)（原始檔，2.2 MB，2164×1666，12.3 秒）
+![Demo：v2 卡片操作示範](media/demo-2026-12-22.gif)
+
+- [demo-2026-12-22.mp4](media/demo-2026-12-22.mp4)（391 KB，H.264，12.3 秒；點開在 GitHub 的檔案頁播放）
+- [demo-2026-12-22.mov](media/demo-2026-12-22.mov)（原始檔，2.2 MB，2164×1666）
 

@@ -47,3 +47,28 @@
 .mc-root .mc-wrap, .mc-root .form-label, .mc-root .mc-stat, .mc-root .mc-pill { overflow-wrap: anywhere; word-break: break-word; }
 .mc-root .mc-chart { padding-top: 4px; }
 .mc-root .mc-chart svg { display: block; width: 100%; height: auto; }
+.mc-root .mc-progress { height: 10px; border-radius: 999px; background: var(--muted); border: 1px solid var(--border); overflow: hidden; }
+.mc-root .mc-progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.mc-root .mc-ring-svg { display: block; width: 96px; height: 96px; }
+.mc-root .mc-ring-text { font-size: var(--text-lg); font-weight: 600; fill: var(--foreground); }
+.mc-root .mc-units-svg { display: block; width: 100%; max-width: 180px; height: auto; }
+.mc-root .mc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-root .mc-chips button { cursor: pointer; }
+.mc-root .mc-avatar { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border); background: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-xs); flex: none; }
+.mc-root .mc-figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.mc-root .mc-figure figcaption { font-size: var(--text-xs); color: var(--muted-foreground); }
+.mc-root .mc-carousel { display: flex; flex-direction: column; gap: 8px; }
+.mc-root .mc-carousel-slide { display: none; }
+.mc-root [hidden] { display: none !important; }
+.mc-root .mc-audit-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mc-root details.mc-panel > summary { list-style: none; cursor: pointer; }
+.mc-root details.mc-panel > summary::-webkit-details-marker { display: none; }
+.mc-root details.mc-panel > summary::after { content: '+'; float: right; color: var(--muted-foreground); }
+.mc-root details.mc-panel[open] > summary::after { content: '−'; }
+.mc-root .mc-motion[data-mc-motion="spin"] { animation: mc-spin 4s linear infinite; transform-origin: center; }
+.mc-root .mc-motion[data-mc-motion="pulse"] { animation: mc-pulse 1.8s ease-in-out infinite; }
+.mc-root .mc-motion[data-mc-motion="float"] { animation: mc-float 2.4s ease-in-out infinite; }
+@keyframes mc-spin { to { transform: rotate(360deg); } }
+@keyframes mc-pulse { 50% { opacity: 0.45; } }
+@keyframes mc-float { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .mc-root .mc-motion { animation: none !important; } }

@@ -1,7 +1,7 @@
-/*! mc-kit.js v2.8 | MIT | https://github.com/ET921/html-ans/tree/v2 */
+/*! mc-kit.js v2.9 | MIT | https://github.com/ET921/html-ans/tree/v2 */
 (function () {
   'use strict';
-  var VERSION = '2.8';
+  var VERSION = '2.9';
   var KATEX_VERSION = '0.16.11';
   var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@' + KATEX_VERSION + '/dist/';
   var katexState = { loading: false, failed: false, queue: [] };
@@ -9,9 +9,9 @@
   if (prior && prior.booted && parseFloat(prior.version) >= parseFloat(VERSION)) return;
 
   var LABELS = {
-    'zh-Hant': { prev: '上一步', next: '下一步', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來', play: '播放', pause: '暫停' },
-    'zh-Hans': { prev: '上一步', next: '下一步', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来', play: '播放', pause: '暂停' },
-    en: { prev: 'Back', next: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart', play: 'Play', pause: 'Pause' }
+    'zh-Hant': { prev: '上一步', next: '下一步', prevSlide: '上一張', nextSlide: '下一張', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來', play: '播放', pause: '暫停', audit: '查看原始資料', hideAudit: '收起原始資料', reset: '重設預設值', resetDone: '已重設為預設值', rawTitle: '原始資料與假設', rawItem: '項目', rawValue: '數值', metricTitle: '指標讀值', metricLabel: '指標', metricValue: '目前讀值', chartFallback: '圖表', progressFallback: '進度', ringFallback: '環形進度', unitsFallback: '單位格', sourcePrefix: '假設與公式：', openSheet: '打開', closeSheet: '收起' },
+    'zh-Hans': { prev: '上一步', next: '下一步', prevSlide: '上一张', nextSlide: '下一张', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来', play: '播放', pause: '暂停', audit: '查看原始数据', hideAudit: '收起原始数据', reset: '重置默认值', resetDone: '已重置为默认值', rawTitle: '原始数据与假设', rawItem: '项目', rawValue: '数值', metricTitle: '指标读数', metricLabel: '指标', metricValue: '当前读数', chartFallback: '图表', progressFallback: '进度', ringFallback: '环形进度', unitsFallback: '单位格', sourcePrefix: '假设与公式：', openSheet: '打开', closeSheet: '收起' },
+    en: { prev: 'Back', next: 'Next', prevSlide: 'Previous', nextSlide: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart', play: 'Play', pause: 'Pause', audit: 'View raw data', hideAudit: 'Hide raw data', reset: 'Reset defaults', resetDone: 'Reset to defaults', rawTitle: 'Raw data and assumptions', rawItem: 'Item', rawValue: 'Value', metricTitle: 'Metric values', metricLabel: 'Metric', metricValue: 'Current value', chartFallback: 'Chart', progressFallback: 'Progress', ringFallback: 'Ring', unitsFallback: 'Units', sourcePrefix: 'Assumptions and formulas: ', openSheet: 'Open', closeSheet: 'Close' }
   };
 
   var cache = { model: {}, priv: {} };
@@ -22,6 +22,8 @@
   var quizModel = [];
   var quizPriv = [];
   var started = false;
+  var auditOpen = false;
+  var auditRefs = null;
 
   function each(list, fn) {
     Array.prototype.forEach.call(list, fn);
@@ -172,6 +174,109 @@
     return text;
   }
 
+  
+  function resolve(sel) {
+    return typeof sel === 'string' ? document.querySelector(sel) : sel;
+  }
+
+  function drawProgress(el, value, max) {
+    if (!el) return;
+    var mx = Number(max !== undefined ? max : el.getAttribute('data-mc-max'));
+    if (!isFinite(mx) || mx <= 0) mx = 100;
+    var v = value !== undefined ? Number(value) : Number(el.getAttribute('data-mc-progress'));
+    if (!isFinite(v)) v = 0;
+    if (value !== undefined) el.setAttribute('data-mc-progress', String(value));
+    if (max !== undefined) el.setAttribute('data-mc-max', String(max));
+    var p = Math.max(0, Math.min(1, v / mx));
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var fill = make('span', 'mc-progress-fill');
+    fill.style.width = (p * 100).toFixed(1) + '%';
+    el.appendChild(fill);
+    el.setAttribute('role', 'progressbar');
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', String(mx));
+    el.setAttribute('aria-valuenow', String(v));
+  }
+
+  function progress(sel, value, max) {
+    drawProgress(resolve(sel), value, max);
+  }
+
+  function drawRing(el, value, max) {
+    if (!el) return;
+    var mx = Number(max !== undefined ? max : el.getAttribute('data-mc-max'));
+    if (!isFinite(mx) || mx <= 0) mx = 100;
+    var v = value !== undefined ? Number(value) : Number(el.getAttribute('data-mc-ring'));
+    if (!isFinite(v)) v = 0;
+    if (value !== undefined) el.setAttribute('data-mc-ring', String(value));
+    if (max !== undefined) el.setAttribute('data-mc-max', String(max));
+    var p = Math.max(0, Math.min(1, v / mx));
+    var r = 38;
+    var C = 2 * Math.PI * r;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var svg = svgNode('svg', { viewBox: '0 0 96 96', class: 'mc-ring-svg', role: 'img', 'aria-label': el.getAttribute('data-mc-label') || ('進度 ' + Math.round(p * 100) + '%') });
+    svg.appendChild(svgNode('circle', { cx: 48, cy: 48, r: r, fill: 'none', stroke: 'var(--border)', 'stroke-width': 8 }));
+    svg.appendChild(svgNode('circle', { cx: 48, cy: 48, r: r, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-dasharray': C.toFixed(2), 'stroke-dashoffset': (C * (1 - p)).toFixed(2), transform: 'rotate(-90 48 48)' }));
+    var spec = el.getAttribute('data-mc-format');
+    var unit = el.getAttribute('data-mc-unit');
+    var label = spec || unit ? fmt(v, spec || 'num:0', unit || '') : (mx === 100 ? Math.round(p * 100) + '%' : num(v, 0));
+    svg.appendChild(svgNode('text', { x: 48, y: 53, 'text-anchor': 'middle', class: 'mc-ring-text' }, label));
+    el.appendChild(svg);
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', (el.getAttribute('data-mc-label') || '進度') + ' ' + label);
+  }
+
+  function ring(sel, value, max) {
+    drawRing(resolve(sel), value, max);
+  }
+
+  function drawUnits(el, value, max, cols) {
+    if (!el) return;
+    var mx = Number(max !== undefined ? max : el.getAttribute('data-mc-max'));
+    if (!isFinite(mx) || mx <= 0) mx = 100;
+    mx = Math.min(400, Math.round(mx));
+    cols = Math.max(1, Math.min(20, Number(cols !== undefined ? cols : el.getAttribute('data-mc-cols')) || 10));
+    var v = value !== undefined ? Number(value) : Number(el.getAttribute('data-mc-units'));
+    if (!isFinite(v)) v = 0;
+    v = Math.max(0, Math.min(mx, v));
+    if (value !== undefined) el.setAttribute('data-mc-units', String(value));
+    if (max !== undefined) el.setAttribute('data-mc-max', String(max));
+    if (cols !== undefined) el.setAttribute('data-mc-cols', String(cols));
+    var rows = Math.ceil(mx / cols);
+    var cell = 22;
+    var W = cols * cell;
+    var H = rows * cell;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var svg = svgNode('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'mc-units-svg', role: 'img', 'aria-label': (el.getAttribute('data-mc-label') || '單位格') + '：' + Math.round(v) + ' / ' + mx });
+    var filled = Math.round(v);
+    for (var i = 0; i < mx; i++) {
+      svg.appendChild(svgNode('rect', { x: (i % cols) * cell + 2, y: Math.floor(i / cols) * cell + 2, width: cell - 4, height: cell - 4, rx: 3, fill: i < filled ? 'var(--accent)' : 'var(--muted)' }));
+    }
+    el.appendChild(svg);
+  }
+
+  function units(sel, value, max, cols) {
+    drawUnits(resolve(sel), value, max, cols);
+  }
+
+  function setChips(f, list) {
+    var arr = [];
+    if (Object.prototype.toString.call(list) === '[object Array]') {
+      arr = list.map(function (x) { return String(x); });
+    } else if (list !== undefined && list !== null) {
+      arr = String(list).split(/\s+/).filter(function (x) { return x !== ''; });
+    }
+    f.buttons.forEach(function (b) {
+      var on = arr.indexOf(b.getAttribute('data-v')) >= 0;
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.setAttribute('data-tone', 'on');
+      else b.removeAttribute('data-tone');
+    });
+    f.value = arr;
+    values[f.key] = arr.slice();
+  }
+
+
   function fill(t, k, m) {
     return t.replace('{k}', k).replace('{m}', m);
   }
@@ -303,6 +408,7 @@
         report(e);
       }
     });
+    if (auditOpen) refreshAudit();
   }
 
   function bind(fn) {
@@ -422,9 +528,35 @@
     if (!key) return;
     var tag = el.tagName;
     var f = { key: key, el: el };
+    if (el.hasAttribute('data-mc-chips')) {
+      f.kind = 'chips';
+      f.buttons = Array.prototype.slice.call(el.querySelectorAll('[data-v]'));
+      f.initial = [];
+      f.buttons.forEach(function (b) {
+        if (b.tagName === 'BUTTON' && !b.getAttribute('type')) b.type = 'button';
+        if (b.getAttribute('aria-pressed') === 'true') f.initial.push(b.getAttribute('data-v'));
+      });
+      var preset = cache.model[key];
+      setChips(f, Array.isArray(preset) ? preset : f.initial);
+      f.buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var cur = (values[key] || []).slice();
+          var v = b.getAttribute('data-v');
+          var i = cur.indexOf(v);
+          if (i >= 0) cur.splice(i, 1);
+          else cur.push(v);
+          setChips(f, cur);
+          runBinders();
+          commit(f);
+        });
+      });
+      fields.push(f);
+      return;
+    }
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
       var type = (el.getAttribute('type') || '').toLowerCase();
       f.kind = tag === 'SELECT' ? 'select' : (type === 'range' || type === 'number' || type === 'checkbox' ? type : 'text');
+      f.initial = f.kind === 'checkbox' ? !!el.checked : el.value;
       var saved = cache.model[key];
       if (saved !== undefined && saved !== null) {
         if (f.kind === 'checkbox') el.checked = !!saved;
@@ -452,7 +584,8 @@
       f.buttons.forEach(function (b) {
         if (!pressed && b.getAttribute('aria-pressed') === 'true') pressed = b;
       });
-      var startVal = cache.model[key] !== undefined ? cache.model[key] : (pressed ? pressed.getAttribute('data-v') : null);
+      f.initial = pressed ? pressed.getAttribute('data-v') : (f.buttons[0] ? f.buttons[0].getAttribute('data-v') : null);
+      var startVal = cache.model[key] !== undefined ? cache.model[key] : f.initial;
       setChoice(f, startVal);
     }
     fields.push(f);
@@ -732,6 +865,242 @@
     render();
   }
 
+  function initCarousel(el, idx) {
+    var slides = Array.prototype.filter.call(el.children, function (c) {
+      return c.hasAttribute('data-mc-slide') || c.classList.contains('mc-carousel-slide');
+    });
+    if (slides.length < 2) return;
+    var L = labelsFor(el);
+    var bar = make('div', 'mc-controls row items-center gap-2');
+    bar.setAttribute('data-mc-kit-ui', '');
+    var prev = button(L.prevSlide, '');
+    var next = button(L.nextSlide, 'btn-primary');
+    var pos = make('span', 'mc-pill tabular-nums');
+    pos.setAttribute('aria-live', 'polite');
+    bar.appendChild(prev);
+    bar.appendChild(next);
+    bar.appendChild(pos);
+    el.parentNode.insertBefore(bar, el.nextSibling);
+    var saved = (cache.priv.mcCarousel || [])[idx];
+    var at = typeof saved === 'number' ? Math.min(slides.length - 1, Math.max(0, saved | 0)) : 0;
+    function show() {
+      slides.forEach(function (s, i) { vis(s, i === at); });
+      pos.textContent = (at + 1) + ' / ' + slides.length;
+      prev.disabled = at <= 0;
+      next.disabled = at >= slides.length - 1;
+      cache.priv.mcCarousel = cache.priv.mcCarousel || [];
+      cache.priv.mcCarousel[idx] = at;
+    }
+    prev.addEventListener('click', function () { if (at > 0) { at -= 1; show(); flush(); } });
+    next.addEventListener('click', function () { if (at < slides.length - 1) { at += 1; show(); flush(); } });
+    show();
+  }
+
+  function initSheet(btn) {
+    var sel = btn.getAttribute('data-mc-sheet-toggle');
+    if (!sel) return;
+    var scope = btn.closest('.mc-root') || document;
+    var target = null;
+    try { target = scope.querySelector(sel); } catch (e) { return; }
+    if (!target) return;
+    var L = labelsFor(btn);
+    if (btn.tagName === 'BUTTON' && !btn.getAttribute('type')) btn.type = 'button';
+    function sync() {
+      var open = !target.hidden;
+      btn.setAttribute('aria-expanded', String(open));
+      if (!btn.textContent.trim()) btn.textContent = open ? L.closeSheet : L.openSheet;
+    }
+    btn.addEventListener('click', function () { target.hidden = !target.hidden; sync(); });
+    sync();
+  }
+
+  function initPoints(el) {
+    var n = Math.max(4, Math.min(300, Number(el.getAttribute('data-mc-points')) || 48));
+    var svg = svgNode('svg', { viewBox: '0 0 300 160', class: 'mc-points-svg', role: 'img', 'aria-label': el.getAttribute('data-mc-label') || '旋轉點雲' });
+    svg.setAttribute('style', 'width:100%;height:auto;display:block');
+    var dots = [];
+    for (var i = 0; i < n; i++) {
+      var c = svgNode('circle', { r: 2, fill: 'var(--accent)' });
+      svg.appendChild(c);
+      var y = (i / (n - 1)) * 2 - 1;
+      dots.push({ el: c, th: i * 2.399963, y: y, rr: Math.sqrt(Math.max(0, 1 - y * y)) });
+    }
+    while (el.firstChild) el.removeChild(el.firstChild);
+    el.appendChild(svg);
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var t = 0, last = 0;
+    function draw(tt) {
+      for (var j = 0; j < dots.length; j++) {
+        var p = dots[j];
+        var a = p.th + tt * 0.6;
+        var x = Math.cos(a) * p.rr;
+        var z = Math.sin(a) * p.rr;
+        var s = 1 + z * 0.3;
+        p.el.setAttribute('cx', (150 + x * 80 * s).toFixed(1));
+        p.el.setAttribute('cy', (80 + p.y * 55 * s).toFixed(1));
+        p.el.setAttribute('r', (1.4 + (z + 1) * 0.9).toFixed(2));
+        p.el.setAttribute('opacity', (0.25 + (z + 1) * 0.35).toFixed(2));
+      }
+    }
+    function frame(now) {
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      t += dt;
+      draw(t);
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    draw(0);
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  function auditTable(items, L) {
+    var wrap = make('div', 'mc-tablewrap');
+    var table = make('table', 'table table-sm mc-table');
+    var thead = make('thead');
+    var trh = make('tr');
+    trh.appendChild(make('th', '', L.rawItem));
+    trh.appendChild(make('th', '', L.rawValue));
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    var tb = make('tbody');
+    items.forEach(function (it) {
+      var tr = make('tr');
+      tr.appendChild(make('td', 'wrap', it[0]));
+      tr.appendChild(make('td', 'tabular-nums', it[1]));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  function refreshAudit() {
+    if (!auditRefs || !auditOpen) return;
+    var root = auditRefs.root;
+    var body = auditRefs.body;
+    var L = auditRefs.L;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    var has = false;
+    each(root.querySelectorAll('[data-mc-chart]'), function (el) {
+      var vals = parseList(el.getAttribute('data-mc-values')).map(Number).filter(function (n) { return isFinite(n); });
+      if (!vals.length) return;
+      var labs = parseList(el.getAttribute('data-mc-labels')).map(String);
+      has = true;
+      body.appendChild(make('p', 'text-sm font-medium', el.getAttribute('data-mc-label') || L.chartFallback));
+      var rows = vals.map(function (v, i) {
+        return [labs[i] != null ? labs[i] : String(i + 1), fmt(v, el.getAttribute('data-mc-format') || 'num:0', el.getAttribute('data-mc-unit') || '')];
+      });
+      body.appendChild(auditTable(rows, L));
+    });
+    each(root.querySelectorAll('[data-mc-progress]'), function (el) {
+      has = true;
+      var mx = Number(el.getAttribute('data-mc-max')) || 100;
+      var v = Number(el.getAttribute('data-mc-progress')) || 0;
+      body.appendChild(make('p', 'text-sm font-medium', el.getAttribute('data-mc-label') || L.progressFallback));
+      body.appendChild(auditTable([[L.rawValue, num(v, 0) + ' / ' + num(mx, 0)]], L));
+    });
+    each(root.querySelectorAll('[data-mc-ring]'), function (el) {
+      has = true;
+      var mx2 = Number(el.getAttribute('data-mc-max')) || 100;
+      var v2 = Number(el.getAttribute('data-mc-ring')) || 0;
+      body.appendChild(make('p', 'text-sm font-medium', el.getAttribute('data-mc-label') || L.ringFallback));
+      body.appendChild(auditTable([[L.rawValue, num(v2, 0) + ' / ' + num(mx2, 0)]], L));
+    });
+    each(root.querySelectorAll('[data-mc-units]'), function (el) {
+      has = true;
+      var mx3 = Number(el.getAttribute('data-mc-max')) || 100;
+      var v3 = Number(el.getAttribute('data-mc-units')) || 0;
+      body.appendChild(make('p', 'text-sm font-medium', el.getAttribute('data-mc-label') || L.unitsFallback));
+      body.appendChild(auditTable([[L.rawValue, num(v3, 0) + ' / ' + num(mx3, 0)]], L));
+    });
+    var stats = root.querySelectorAll('.mc-metrics .mc-stat');
+    if (stats.length) {
+      has = true;
+      body.appendChild(make('p', 'text-sm font-medium', L.metricTitle));
+      var rows2 = [];
+      each(stats, function (st) {
+        var labEl = st.querySelector('.text-xs') || st.firstElementChild;
+        var valEl = st.querySelector('.mc-num');
+        rows2.push([labEl ? labEl.textContent.trim() : '', valEl ? valEl.textContent.trim() : '']);
+      });
+      body.appendChild(auditTable(rows2, L));
+    }
+    var sources = [];
+    var src = root.getAttribute('data-mc-source');
+    if (src) sources.push(src);
+    each(root.querySelectorAll('[data-mc-source]'), function (el) {
+      var t = el.getAttribute('data-mc-source');
+      if (t && t !== src) sources.push(t);
+    });
+    if (sources.length) {
+      has = true;
+      body.appendChild(make('p', 'text-xs text-muted wrap', L.sourcePrefix + sources.join('；')));
+    }
+    if (!has) body.appendChild(make('p', 'text-xs text-muted', L.sourcePrefix + '—'));
+  }
+
+  function resetDefaults() {
+    fields.forEach(function (f) {
+      if (f.kind === 'chips') {
+        setChips(f, f.initial || []);
+      } else if (f.kind === 'choice') {
+        setChoice(f, f.initial);
+      } else if (f.kind === 'checkbox') {
+        f.el.checked = !!f.initial;
+        values[f.key] = readField(f);
+        showReadout(f);
+      } else {
+        f.el.value = f.initial == null ? '' : String(f.initial);
+        values[f.key] = readField(f);
+        showReadout(f);
+      }
+      delete cache.model[f.key];
+    });
+    flush();
+    runBinders();
+    if (auditOpen) refreshAudit();
+  }
+
+  function initAudit() {
+    if (document.querySelector('[data-mc-audit-bar]')) return;
+    var root = document.querySelector('.mc-root');
+    if (!root) return;
+    if (!root.querySelector('[data-mc-chart],[data-mc-progress],[data-mc-ring],[data-mc-units],.mc-metrics,[data-mc-key],[data-mc-audit]') && !root.hasAttribute('data-mc-audit')) return;
+    var L = labelsFor(root);
+    var bar = make('div', 'mc-audit-bar');
+    bar.setAttribute('data-mc-kit-ui', '');
+    bar.setAttribute('data-mc-audit-bar', '');
+    var toggle = button(L.audit, '');
+    toggle.setAttribute('aria-expanded', 'false');
+    var reset = button(L.reset, 'btn-ghost');
+    var note = make('span', 'text-xs text-muted');
+    bar.appendChild(toggle);
+    bar.appendChild(reset);
+    bar.appendChild(note);
+    var panel = make('div', 'mc-panel');
+    panel.setAttribute('data-mc-kit-ui', '');
+    panel.setAttribute('data-mc-audit-panel', '');
+    panel.hidden = true;
+    panel.appendChild(make('div', 'mc-head', L.rawTitle));
+    var body = make('div', 'mc-pad mc-body');
+    panel.appendChild(body);
+    root.appendChild(bar);
+    root.appendChild(panel);
+    auditRefs = { root: root, body: body, bar: bar, panel: panel, note: note, L: L };
+    toggle.addEventListener('click', function () {
+      auditOpen = !auditOpen;
+      panel.hidden = !auditOpen;
+      toggle.textContent = auditOpen ? L.hideAudit : L.audit;
+      toggle.setAttribute('aria-expanded', String(auditOpen));
+      if (auditOpen) refreshAudit();
+    });
+    reset.addEventListener('click', function () {
+      resetDefaults();
+      note.textContent = L.resetDone;
+      setTimeout(function () { note.textContent = ''; }, 2400);
+    });
+  }
+
   function undo(el) {
     each(el.querySelectorAll('[data-step],[data-say],[data-q]'), function (g) {
       g.style.display = '';
@@ -857,6 +1226,25 @@
     each(scope.querySelectorAll('[data-mc-chart]'), function (el) {
       once(el, function () { drawChart(el); }, function () { while (el.firstChild) el.removeChild(el.firstChild); });
     });
+    each(scope.querySelectorAll('[data-mc-progress]'), function (el) {
+      once(el, function () { drawProgress(el); });
+    });
+    each(scope.querySelectorAll('[data-mc-ring]'), function (el) {
+      once(el, function () { drawRing(el); });
+    });
+    each(scope.querySelectorAll('[data-mc-units]'), function (el) {
+      once(el, function () { drawUnits(el); });
+    });
+    each(scope.querySelectorAll('[data-mc-carousel]'), function (el, i) {
+      once(el, function () { initCarousel(el, i); }, undo);
+    });
+    each(scope.querySelectorAll('[data-mc-sheet-toggle]'), function (b) {
+      once(b, function () { initSheet(b); });
+    });
+    each(scope.querySelectorAll('[data-mc-points]'), function (el) {
+      once(el, function () { initPoints(el); });
+    });
+    initAudit();
     initMath(scope);
     if (started) runBinders();
   }
@@ -872,7 +1260,9 @@
     fields.forEach(function (f) {
       var v = model[f.key];
       if (v === undefined || v === values[f.key]) return;
-      if (f.kind === 'choice') {
+      if (f.kind === 'chips') {
+        setChips(f, Array.isArray(v) ? v : f.initial);
+      } else if (f.kind === 'choice') {
         setChoice(f, v);
       } else {
         if (f.kind === 'checkbox') f.el.checked = !!v;
@@ -917,6 +1307,11 @@
     loop: loop,
     chart: chart,
     metric: metric,
+    progress: progress,
+    ring: ring,
+    units: units,
+    reset: resetDefaults,
+    audit: refreshAudit,
     math: initMath,
     katexVersion: KATEX_VERSION
   };

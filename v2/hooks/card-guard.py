@@ -15,7 +15,7 @@ DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|data-mc-chart|THREE\.|vibe-3d", re
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-CSS_VERSION = "v2.8"
+CSS_VERSION = "v2.9"
 LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
 KIT_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-kit.js"
 
@@ -36,7 +36,7 @@ def needed_css(html):
         elif keys[0] == "mc-tablewrap":
             if "mc-table" in used or "mc-tablewrap" in used:
                 keep.append(line)
-        elif keys[0] in used:
+        elif any(k in used or any(k.startswith(u + "-") for u in used) for k in keys):
             keep.append(line)
     return "\n".join(keep)
 
@@ -136,7 +136,7 @@ def fix_html(html):
     if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
         out = '<div class="mc-root stack">' + out + "</div>"
         notes.append("補最外層 mc-root")
-    if re.search(r"data-mc-(steps|quiz|key|ask|play|math|chart)|window\.mcq|\bmcq\.push|\bmcKit\.", out) and "mc-kit.js" not in out:
+    if re.search(r"data-mc-(steps|quiz|key|ask|play|math|chart|progress|ring|units|chips|carousel|sheet|points|motion|audit)|mc-carousel|window\.mcq|\bmcq\.push|\bmcKit\.", out) and "mc-kit.js" not in out:
         out = out + "<script src='" + KIT_URL + "'></script>"
         notes.append("補上 mc-kit.js 載入")
     if 'id="mc-base"' not in out and "mc-base.css" not in out:

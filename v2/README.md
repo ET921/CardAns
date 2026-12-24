@@ -16,7 +16,7 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、卡片全部失敗、或較新卡片失敗而舊卡仍在時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
-## mc-kit 元件（v2.8）
+## mc-kit 元件（v2.9）
 
 | 標記 | 作用 |
 | --- | --- |
@@ -31,8 +31,22 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `.mc-chart[data-mc-chart="bar"｜"line"]` + `data-mc-values` / `data-mc-labels` / `data-mc-highlight` | 內建長條／折線圖；主題色 SVG、強調格用 accent；`kit.chart(el, { values, labels, highlight })` 動態重畫 |
 | `.mc-metrics` + `.mc-stat` + `.mc-num` | 自適應數值格；`kit.metric(el, value, { format, unit, tone })` 更新讀數與色調 |
 | `.mc-grid[data-min="110"…"260"]` | 自適應格線；同輩控制項放同一列，長標籤由 `.mc-wrap` 自動換行 |
+| `[data-mc-progress]`、`[data-mc-ring]`、`[data-mc-units]` | 進度條、環形進度、單位格（最多 400 格）；`kit.progress`、`kit.ring`、`kit.units` 更新 |
+| `[data-mc-chips][data-mc-key]` + `button[data-v]` | 多選 Chip 陣列，aria-pressed 與 `data-tone="on"` 同步、存檔 |
+| `[data-mc-carousel]` + `[data-mc-slide]` | 輪播，自動加上一張／下一張與頁數，位置存 private |
+| `[data-mc-sheet-toggle]` + target `hidden` | Sheet 抽屜開關、aria-expanded |
+| `[data-mc-points]`、`.mc-motion[data-mc-motion]` | 自動旋轉點雲、spin／pulse／float CSS 動效，減少動態時停止 |
+| `details.mc-panel`、`.mc-avatar`、`.mc-figure` | Accordion（零 JS）、頭像、圖說；DatePicker／TimePicker 用原生 input date/time 加 `data-mc-key` |
+| `data-mc-source`、自動 `.mc-audit-bar` | 一鍵「查看原始資料」與「重設預設值」；模型只需寫公式與假設 |
 
 mc-kit 不產生 id，所以不會造成 duplicate_id。
+
+## v2.9：元件分類與信任工具列
+
+- **元件分類**：SKILL.md 與 interactive.md 把元件分成「數據分析」（chart、metrics、progress、ring、units、table）、「數據輸入」（data-mc-key、segmented、chips、filter）、「版面與呈現」（panel、grid、pill、avatar、figure、Accordion、lucide）、「導覽與互動」（carousel、sheet、steps、quiz、play、points、motion）與「信任層」。
+- **信任工具列**：只要卡片含圖表、進度／環形／單位格、Metric 或任何控制項，mc-kit 自動在 `.mc-root` 尾端加「查看原始資料」與「重設預設值」。原始資料面板列出每張圖的標籤與數值、進度數值、Metric 現值與 `data-mc-source` 的公式假設；重設會還原 HTML 預設值並清除已存狀態。
+- **新元件**：Progress、Ring、Units、多選 Chips、Carousel、Sheet、Accordion 樣式、Avatar、Figure、日期／時間輸入、`data-mc-points` 點雲、`.mc-motion` 動效；`mc-base.css` 與 `card-guard.py` 觸發同步更新。
+- **解題邏輯**：數字錯了看不出來的風險，靠「先給控制項 → 狀態推導數字 → 必寫 data-mc-source → 一鍵看原始資料 → 一鍵回退預設」五步降低，而不是只靠模型自律。
 
 ## v2.8：參考 OpenBlocks UI 的改進
 
@@ -86,7 +100,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v2.8；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v2.9；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

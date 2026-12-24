@@ -50,6 +50,13 @@ v3.0 加入：每張卡片右上角的自動複製按鈕、卡片 ID／摘要與
 
 mc-kit 不產生 id，所以不會造成 duplicate_id。
 
+## v3.1.1：提示詞精簡
+
+- **點解要精簡**：元件 index 化只減 output tokens；prompt 大頭係 SKILL.md（6,570 字元）＋interactive.md（10,774 字元）＋vibe-widget.md（2,028 字元），合共 19,372 字元／7,989 tokens。
+- **做咗乜**：三份文件重寫成 compact 規則＋速查表＋一個精簡骨架；完整範例縮短、重複規則去重、只保留關鍵屬性與 API；vibe-widget 模板壓縮；加回一行 kit 格式化工具（num／pct／money／delta／fmt／clamp）。冇改動 mc-kit.js／mc-base.css／hooks（仍係 v3.1.0 資產）。
+- **實測（同題房貸試算，kiro/grok-4.7，溫度 0.2，各一次）**：prompt tokens 8,075 → 3,858（-52%）；輸出字元 3,667 → 3,676；輸出 tokens 1,728 → 2,312（單次樣本波動）。
+- **回歸驗證**：card-guard 無 deny；Chrome headless 渲染：3 滑桿、3 指標、5 柱圖表、audit bar、bind 更新、panel 複製按鈕全部正常；ref 更新 stub 展開為 data-mc-initial 並套用 rate=3.5；多面板卡（3 panel）→ 3 個複製按鈕、各自複製範圍正確。
+
 ## v3.0：複製按鈕、卡片引用與重載自癒
 
 - **複製按鈕**：mc-kit 自動在每個 `.mc-panel` 右上角加各自嘅 `.mc-copy`（點擊只複製該 panel；冇 panel 時才 `.mc-root` 一個）（28×28、inline SVG copy/check icon）。複製目前可見文字（表格 Tab、SVG text、✓ 已選 chip；排除 audit bar／隱藏面板／script／按鈕自己）。狀態 idle→busy→ok（1.6s）／fail（2.4s），`aria-live`，事件 `mc-kit:copy`。
@@ -117,7 +124,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v3.1.0：複製按鈕改為每個 `.mc-panel` 小卡片各自一個（只複製該 panel；冇 panel 時才加喺 `.mc-root`）；另含 v3.0.1 的 mc-card-ref 偵測修正。CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v3.1.1：提示詞精簡版（SKILL＋interactive＋vibe 由 19,372 字元／7,989 prompt tokens 減到 10,636 字元／約 3,800 tokens，約 -52%；元件、規則、複製按鈕、引用更新不變）。mc-kit 與 CSS 仍用 v3.1.0 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

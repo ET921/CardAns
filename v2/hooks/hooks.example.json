@@ -1,6 +1,18 @@
 {
   "enabled": true,
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "name": "卡片索引",
+            "command": "python3 \"$HOME/.minimax/hook-scripts/card-index.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "show_widget",

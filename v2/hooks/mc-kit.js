@@ -1,7 +1,7 @@
-/*! mc-kit.js v2.9 | MIT | https://github.com/ET921/html-ans/tree/v2 */
+/*! mc-kit.js v3.0 | MIT | https://github.com/ET921/html-ans/tree/v2 */
 (function () {
   'use strict';
-  var VERSION = '2.9';
+  var VERSION = '3.0';
   var KATEX_VERSION = '0.16.11';
   var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@' + KATEX_VERSION + '/dist/';
   var katexState = { loading: false, failed: false, queue: [] };
@@ -9,9 +9,9 @@
   if (prior && prior.booted && parseFloat(prior.version) >= parseFloat(VERSION)) return;
 
   var LABELS = {
-    'zh-Hant': { prev: '上一步', next: '下一步', prevSlide: '上一張', nextSlide: '下一張', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來', play: '播放', pause: '暫停', audit: '查看原始資料', hideAudit: '收起原始資料', reset: '重設預設值', resetDone: '已重設為預設值', rawTitle: '原始資料與假設', rawItem: '項目', rawValue: '數值', metricTitle: '指標讀值', metricLabel: '指標', metricValue: '目前讀值', chartFallback: '圖表', progressFallback: '進度', ringFallback: '環形進度', unitsFallback: '單位格', sourcePrefix: '假設與公式：', openSheet: '打開', closeSheet: '收起' },
-    'zh-Hans': { prev: '上一步', next: '下一步', prevSlide: '上一张', nextSlide: '下一张', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来', play: '播放', pause: '暂停', audit: '查看原始数据', hideAudit: '收起原始数据', reset: '重置默认值', resetDone: '已重置为默认值', rawTitle: '原始数据与假设', rawItem: '项目', rawValue: '数值', metricTitle: '指标读数', metricLabel: '指标', metricValue: '当前读数', chartFallback: '图表', progressFallback: '进度', ringFallback: '环形进度', unitsFallback: '单位格', sourcePrefix: '假设与公式：', openSheet: '打开', closeSheet: '收起' },
-    en: { prev: 'Back', next: 'Next', prevSlide: 'Previous', nextSlide: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart', play: 'Play', pause: 'Pause', audit: 'View raw data', hideAudit: 'Hide raw data', reset: 'Reset defaults', resetDone: 'Reset to defaults', rawTitle: 'Raw data and assumptions', rawItem: 'Item', rawValue: 'Value', metricTitle: 'Metric values', metricLabel: 'Metric', metricValue: 'Current value', chartFallback: 'Chart', progressFallback: 'Progress', ringFallback: 'Ring', unitsFallback: 'Units', sourcePrefix: 'Assumptions and formulas: ', openSheet: 'Open', closeSheet: 'Close' }
+    'zh-Hant': { prev: '上一步', next: '下一步', prevSlide: '上一張', nextSlide: '下一張', show: '顯示答案', know: '會', miss: '不會', score: '會 {k} · 不會 {m}', done: '完成：會 {k} 題，不會 {m} 題', missed: '不會的題目', retry: '只練不會的', restart: '打亂重來', play: '播放', pause: '暫停', audit: '查看原始資料', hideAudit: '收起原始資料', reset: '重設預設值', resetDone: '已重設為預設值', rawTitle: '原始資料與假設', rawItem: '項目', rawValue: '數值', metricTitle: '指標讀值', metricLabel: '指標', metricValue: '目前讀值', chartFallback: '圖表', progressFallback: '進度', ringFallback: '環形進度', unitsFallback: '單位格', sourcePrefix: '假設與公式：', openSheet: '打開', closeSheet: '收起', copy: '複製卡片內容', copied: '已複製', copyFail: '複製失敗，請手動選取', refTitle: '引用卡片', refNotice: '重新載入時未能還原完整卡片；按「重新產生」可讓模型重出完整卡片。', refRegen: '重新產生' },
+    'zh-Hans': { prev: '上一步', next: '下一步', prevSlide: '上一张', nextSlide: '下一张', show: '显示答案', know: '会', miss: '不会', score: '会 {k} · 不会 {m}', done: '完成：会 {k} 题，不会 {m} 题', missed: '不会的题目', retry: '只练不会的', restart: '打乱重来', play: '播放', pause: '暂停', audit: '查看原始数据', hideAudit: '收起原始数据', reset: '重置默认值', resetDone: '已重置为默认值', rawTitle: '原始数据与假设', rawItem: '项目', rawValue: '数值', metricTitle: '指标读数', metricLabel: '指标', metricValue: '当前读数', chartFallback: '图表', progressFallback: '进度', ringFallback: '环形进度', unitsFallback: '单位格', sourcePrefix: '假设与公式：', openSheet: '打开', closeSheet: '收起', copy: '复制卡片内容', copied: '已复制', copyFail: '复制失败，请手动选取', refTitle: '引用卡片', refNotice: '重新载入时未能还原完整卡片；按「重新生成」可让模型重新输出完整卡片。', refRegen: '重新生成' },
+    en: { prev: 'Back', next: 'Next', prevSlide: 'Previous', nextSlide: 'Next', show: 'Show answer', know: 'Got it', miss: 'Not yet', score: '{k} known · {m} missed', done: 'Done: {k} known, {m} missed', missed: 'Missed', retry: 'Practice missed', restart: 'Shuffle and restart', play: 'Play', pause: 'Pause', audit: 'View raw data', hideAudit: 'Hide raw data', reset: 'Reset defaults', resetDone: 'Reset to defaults', rawTitle: 'Raw data and assumptions', rawItem: 'Item', rawValue: 'Value', metricTitle: 'Metric values', metricLabel: 'Metric', metricValue: 'Current value', chartFallback: 'Chart', progressFallback: 'Progress', ringFallback: 'Ring', unitsFallback: 'Units', sourcePrefix: 'Assumptions and formulas: ', openSheet: 'Open', closeSheet: 'Close', copy: 'Copy card', copied: 'Copied', copyFail: 'Copy failed — select and copy manually', refTitle: 'Referenced card', refNotice: 'The full card could not be restored after reload. Press Regenerate to ask the model for the full card.', refRegen: 'Regenerate' }
   };
 
   var cache = { model: {}, priv: {} };
@@ -24,6 +24,11 @@
   var started = false;
   var auditOpen = false;
   var auditRefs = null;
+  var initialOverrides = {};
+  var bootHtml = '';
+  var bootRefFrom = '';
+  var bootContainer = null;
+  var SNAP_JSON_LIMIT = 15000;
 
   function each(list, fn) {
     Array.prototype.forEach.call(list, fn);
@@ -314,9 +319,46 @@
     if (!m || typeof m.setWidgetState !== 'function') return;
     try {
       var p = m.setWidgetState({ privateContent: Object.assign({}, cache.priv), modelContent: Object.assign({}, cache.model) });
-      if (p && typeof p.catch === 'function') p.catch(function () {});
+      if (p && typeof p.catch === 'function') p.catch(function () {
+        if (cache.priv.mcSnap) {
+          delete cache.priv.mcSnap;
+          try {
+            var q = m.setWidgetState({ privateContent: Object.assign({}, cache.priv), modelContent: Object.assign({}, cache.model) });
+            if (q && typeof q.catch === 'function') q.catch(function () {});
+          } catch (e2) { report(e2); }
+        }
+      });
     } catch (e) {
       report(e);
+    }
+  }
+
+  function cardRoot() {
+    return document.querySelector('.mc-root');
+  }
+
+  function hasOverride(key) {
+    return Object.prototype.hasOwnProperty.call(initialOverrides, key);
+  }
+
+  function loadOverrides() {
+    initialOverrides = {};
+    var root = cardRoot();
+    var raw = root && root.getAttribute('data-mc-initial');
+    if (!raw) return;
+    try {
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object' && Object.prototype.toString.call(o) !== '[object Array]') initialOverrides = o;
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  function byteLen(str) {
+    try {
+      return new TextEncoder().encode(str).length;
+    } catch (e) {
+      try { return unescape(encodeURIComponent(str)).length; } catch (e2) { return str.length * 3; }
     }
   }
 
@@ -536,8 +578,18 @@
         if (b.tagName === 'BUTTON' && !b.getAttribute('type')) b.type = 'button';
         if (b.getAttribute('aria-pressed') === 'true') f.initial.push(b.getAttribute('data-v'));
       });
-      var preset = cache.model[key];
-      setChips(f, Array.isArray(preset) ? preset : f.initial);
+      if (hasOverride(key)) {
+        delete cache.model[key];
+        var ovArr = initialOverrides[key];
+        var allowed = [];
+        f.buttons.forEach(function (b) { allowed.push(b.getAttribute('data-v')); });
+        var arr = (Array.isArray(ovArr) ? ovArr : String(ovArr).split(/\s+/)).map(String).filter(function (x) { return allowed.indexOf(x) >= 0; });
+        f.initial = arr.slice();
+        setChips(f, arr);
+      } else {
+        var preset = cache.model[key];
+        setChips(f, Array.isArray(preset) ? preset : f.initial);
+      }
       f.buttons.forEach(function (b) {
         b.addEventListener('click', function () {
           var cur = (values[key] || []).slice();
@@ -557,10 +609,18 @@
       var type = (el.getAttribute('type') || '').toLowerCase();
       f.kind = tag === 'SELECT' ? 'select' : (type === 'range' || type === 'number' || type === 'checkbox' ? type : 'text');
       f.initial = f.kind === 'checkbox' ? !!el.checked : el.value;
-      var saved = cache.model[key];
-      if (saved !== undefined && saved !== null) {
-        if (f.kind === 'checkbox') el.checked = !!saved;
-        else el.value = String(saved);
+      if (hasOverride(key)) {
+        delete cache.model[key];
+        var ovRaw = initialOverrides[key];
+        if (f.kind === 'checkbox') el.checked = !!ovRaw;
+        else el.value = String(ovRaw);
+        f.initial = f.kind === 'checkbox' ? !!el.checked : el.value;
+      } else {
+        var saved = cache.model[key];
+        if (saved !== undefined && saved !== null) {
+          if (f.kind === 'checkbox') el.checked = !!saved;
+          else el.value = String(saved);
+        }
       }
       f.out = outputFor(el);
       values[key] = readField(f);
@@ -585,7 +645,17 @@
         if (!pressed && b.getAttribute('aria-pressed') === 'true') pressed = b;
       });
       f.initial = pressed ? pressed.getAttribute('data-v') : (f.buttons[0] ? f.buttons[0].getAttribute('data-v') : null);
-      var startVal = cache.model[key] !== undefined ? cache.model[key] : f.initial;
+      var startVal;
+      if (hasOverride(key)) {
+        delete cache.model[key];
+        var ovs = String(initialOverrides[key]);
+        var ovBtn = null;
+        f.buttons.forEach(function (b) { if (!ovBtn && b.getAttribute('data-v') === ovs) ovBtn = b; });
+        if (ovBtn) f.initial = ovBtn.getAttribute('data-v');
+        startVal = f.initial;
+      } else {
+        startVal = cache.model[key] !== undefined ? cache.model[key] : f.initial;
+      }
       setChoice(f, startVal);
     }
     fields.push(f);
@@ -1061,6 +1131,288 @@
     if (auditOpen) refreshAudit();
   }
 
+  function iconSvg(kind) {
+    var svg = svgNode('svg', { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+    if (kind === 'check') {
+      svg.appendChild(svgNode('path', { d: 'M5 12.5l4.2 4.2L19 7' }));
+    } else {
+      svg.appendChild(svgNode('rect', { x: '9', y: '9', width: '11', height: '11', rx: '2' }));
+      svg.appendChild(svgNode('path', { d: 'M5 15V5a2 2 0 0 1 2-2h10' }));
+    }
+    return svg;
+  }
+
+  function extractCardText(root) {
+    if (!root) return '';
+    var SKIP_TAGS = { SCRIPT: 1, STYLE: 1, LINK: 1, TEMPLATE: 1, NOSCRIPT: 1, HEAD: 1, INPUT: 1, SELECT: 1, OPTION: 1, TEXTAREA: 1 };
+    var BLOCK_TAGS = { DIV: 1, P: 1, LI: 1, UL: 1, OL: 1, SECTION: 1, ARTICLE: 1, HEADER: 1, FOOTER: 1, H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1, SUMMARY: 1, BLOCKQUOTE: 1, FIGCAPTION: 1, FIGURE: 1, DT: 1, DD: 1, TR: 1, TABLE: 1, THEAD: 1, TBODY: 1, DETAILS: 1 };
+    var buf = '';
+    function nl() {
+      if (buf && buf.charAt(buf.length - 1) !== '\n') buf += '\n';
+    }
+    function walk(node) {
+      if (node.nodeType === 3) {
+        var t = node.nodeValue.replace(/\u00a0/g, ' ');
+        if (t.trim()) buf += t.replace(/\s+/g, ' ');
+        else if (t && buf && buf.charAt(buf.length - 1) !== ' ' && buf.charAt(buf.length - 1) !== '\n') buf += ' ';
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      var el = node;
+      var tag = el.tagName;
+      if (SKIP_TAGS[tag]) return;
+      if (el.hidden) return;
+      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return;
+      if (el.getAttribute && el.getAttribute('data-mc-kit-ui') !== null) return;
+      if (el.getAttribute && el.getAttribute('data-mc-copy-ignore') !== null) return;
+      var cls = el.classList;
+      if (cls && (cls.contains('mc-copy') || cls.contains('mc-copy-live') || cls.contains('katex-mathml') || cls.contains('sr-only'))) return;
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+      if (tag === 'DETAILS' && !el.open) {
+        var sm = el.querySelector('summary');
+        if (sm) walk(sm);
+        nl();
+        return;
+      }
+      if (tag === 'BR') { nl(); return; }
+      if (tag === 'text' && el.namespaceURI === SVGNS) {
+        var tv = (el.textContent || '').trim();
+        if (tv) { nl(); buf += tv; nl(); }
+        return;
+      }
+      var isBlock = !!BLOCK_TAGS[tag];
+      if (isBlock) nl();
+      if (el.getAttribute && el.getAttribute('aria-pressed') === 'true' && cls && (cls.contains('mc-pill') || (el.closest && (el.closest('.segmented') || el.closest('.mc-chips'))))) buf += '✓ ';
+      for (var child = el.firstChild; child; child = child.nextSibling) walk(child);
+      if (tag === 'TD' || tag === 'TH') buf += '\t';
+      if (isBlock || tag === 'TR') nl();
+    }
+    walk(root);
+    var lines = buf.replace(/\r/g, '').split('\n').map(function (line) {
+      return line.replace(/ {2,}/g, ' ').replace(/\t+/g, '\t').replace(/[ \t]+$/g, '').replace(/^ +/g, '');
+    });
+    var text = lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+    if (text.length > 32000) text = text.slice(0, 32000) + '\n…（已截斷）';
+    return text;
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok ? Promise.resolve() : Promise.reject(new Error('execCommand failed'));
+  }
+
+  function copyFallback(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        var p = navigator.clipboard.writeText(text);
+        if (p && typeof p.catch === 'function') return p.catch(function () { return legacyCopy(text); });
+        return Promise.resolve(p);
+      } catch (e) {}
+    }
+    return legacyCopy(text);
+  }
+
+  function copyText(text) {
+    var m = hostApi();
+    if (m && typeof m.copyText === 'function') {
+      var p;
+      try { p = Promise.resolve(m.copyText(text)); } catch (e) { p = Promise.reject(e); }
+      return p.catch(function () { return copyFallback(text); });
+    }
+    return copyFallback(text);
+  }
+
+  function initCopy() {
+    var root = cardRoot();
+    if (!root || root.getAttribute('data-mc-copy') === 'off') return null;
+    if (root.querySelector('.mc-copy')) return null;
+    var L = labelsFor(root);
+    var live = make('span', 'mc-copy-live');
+    live.setAttribute('aria-live', 'polite');
+    var btn = make('button', 'mc-copy');
+    btn.type = 'button';
+    btn.setAttribute('data-mc-kit-ui', '');
+    btn.setAttribute('data-mc-copy-ignore', '');
+    btn.setAttribute('aria-label', L.copy);
+    btn.setAttribute('title', L.copy);
+    btn.setAttribute('data-state', 'idle');
+    btn.appendChild(iconSvg('copy'));
+    var timer = null;
+    function resetTimer(ms) {
+      if (timer) { window.clearTimeout(timer); timer = null; }
+      timer = window.setTimeout(function () { timer = null; setState('idle', L.copy); }, ms);
+    }
+    function setState(state, label) {
+      btn.setAttribute('data-state', state);
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      while (btn.firstChild) btn.removeChild(btn.firstChild);
+      btn.appendChild(iconSvg(state === 'ok' ? 'check' : 'copy'));
+      live.textContent = state === 'idle' ? '' : label;
+    }
+    btn.addEventListener('click', function () {
+      if (btn.getAttribute('data-state') === 'busy') return;
+      if (timer) { window.clearTimeout(timer); timer = null; }
+      var text = extractCardText(root);
+      btn.setAttribute('data-state', 'busy');
+      copyText(text).then(function () {
+        setState('ok', L.copied);
+        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: true, chars: text.length } })); } catch (e) {}
+        resetTimer(1600);
+      }).catch(function () {
+        setState('fail', L.copyFail);
+        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: false, chars: text.length } })); } catch (e) {}
+        resetTimer(2400);
+      });
+    });
+    root.appendChild(btn);
+    root.appendChild(live);
+    return btn;
+  }
+
+  function saveSnapshot() {
+    if (!bootRefFrom || !bootHtml) return;
+    var r = cardRoot();
+    var id = r && r.getAttribute('data-mc-card-id');
+    if (!id) return;
+    var html = bootHtml;
+    try {
+      var sc = bootContainer ? Array.prototype.slice.call(bootContainer.querySelectorAll('script')) : [];
+      var k = (html.match(/<script\b/gi) || []).length;
+      for (var i = k; i < sc.length; i++) html += sc[i].outerHTML;
+    } catch (e) {}
+    var snap = { v: 1, id: id, html: html, at: Date.now() };
+    try {
+      var total = JSON.stringify({ privateContent: { mcSnap: snap }, modelContent: cache.model });
+      if (byteLen(total) > SNAP_JSON_LIMIT) return;
+    } catch (e) { return; }
+    cache.priv.mcSnap = snap;
+    flush();
+  }
+
+  function runScriptQueue(scripts, idx, done) {
+    if (idx >= scripts.length) { done(); return; }
+    var info = scripts[idx];
+    var next = function () { runScriptQueue(scripts, idx + 1, done); };
+    if (info.src && info.src.indexOf('mc-kit.js') >= 0) { next(); return; }
+    var s = document.createElement('script');
+    info.attrs.forEach(function (pair) {
+      var low = pair[0].toLowerCase();
+      if (low === 'src' || low === 'type') s.setAttribute(pair[0], pair[1]);
+    });
+    if (info.src) {
+      s.async = false;
+      s.onload = next;
+      s.onerror = next;
+      document.body.appendChild(s);
+    } else {
+      s.textContent = info.text;
+      document.body.appendChild(s);
+      next();
+    }
+  }
+
+  function restoreFromSnapshot(html) {
+    try {
+      var container = bootContainer;
+      if (!container) return false;
+      while (container.firstChild) container.removeChild(container.firstChild);
+      var tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      var holder = document.createElement('div');
+      holder.appendChild(tpl.content.cloneNode(true));
+      var scripts = [];
+      var list = Array.prototype.slice.call(holder.querySelectorAll('script'));
+      list.forEach(function (s) {
+        scripts.push({
+          src: s.getAttribute('src'),
+          attrs: Array.prototype.slice.call(s.attributes).map(function (a) { return [a.name, a.value]; }),
+          text: s.textContent
+        });
+        s.parentNode.removeChild(s);
+      });
+      while (holder.firstChild) container.appendChild(holder.firstChild);
+      runScriptQueue(scripts, 0, function () {
+        started = true;
+        loadOverrides();
+        api.init();
+        window.addEventListener('minimax:set_globals', onGlobals);
+        try {
+          window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION, restored: true } }));
+          window.dispatchEvent(new CustomEvent('mc-kit:card', { detail: api.card() }));
+        } catch (e) { report(e); }
+      });
+      return true;
+    } catch (e) {
+      report(e);
+      return false;
+    }
+  }
+
+  function renderStubPlaceholder(stub) {
+    var L = labelsFor(stub);
+    var summary = stub.getAttribute('data-mc-summary') || L.refTitle;
+    var refId = stub.getAttribute('data-mc-ref') || '';
+    var cardId = stub.getAttribute('data-mc-card-id') || '';
+    var setAttr = stub.getAttribute('data-mc-set');
+    var root = make('div', 'mc-root stack');
+    root.setAttribute('data-mc-card-id', cardId);
+    root.setAttribute('data-mc-ref-from', refId);
+    var panel = make('div', 'mc-panel');
+    panel.appendChild(make('div', 'mc-head', summary));
+    var body = make('div', 'mc-pad mc-body');
+    if (refId || cardId) body.appendChild(make('p', 'text-xs text-muted', (refId ? '引用 ' + refId : '') + (cardId ? ' → ' + cardId : '')));
+    body.appendChild(make('p', 'text-sm', L.refNotice));
+    if (setAttr) body.appendChild(make('p', 'text-xs text-muted', 'data-mc-set: ' + setAttr));
+    var askPrompt = '請重新產生完整卡片 ' + (cardId || '') + '（它是對 ' + (refId || '') + ' 的引用更新' + (setAttr ? '，data-mc-set=' + setAttr : '') + '）。請直接輸出完整的新卡 HTML，不要只寫 mc-card-ref。';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm';
+    btn.setAttribute('data-mc-ask', askPrompt);
+    btn.textContent = L.refRegen;
+    body.appendChild(btn);
+    panel.appendChild(body);
+    root.appendChild(panel);
+    if (stub.parentNode) stub.parentNode.replaceChild(root, stub);
+    if (bootContainer) {
+      Array.prototype.slice.call(bootContainer.children || []).forEach(function (child) {
+        if (child.tagName === 'SCRIPT') bootContainer.removeChild(child);
+      });
+    }
+    initAsk(btn);
+    initCopy();
+    started = true;
+    runBinders();
+    try { window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION, placeholder: true } })); } catch (e) {}
+  }
+
+  function mountStub(stub, container) {
+    var snap = cache.priv && cache.priv.mcSnap;
+    var wantId = stub.getAttribute('data-mc-card-id') || '';
+    var ok = false;
+    if (snap && snap.v === 1 && typeof snap.html === 'string' && snap.id === wantId && byteLen(snap.html) <= 16384) {
+      ok = restoreFromSnapshot(snap.html);
+    }
+    if (ok) {
+      document.documentElement.setAttribute('data-mc-kit-ref', 'restored');
+      return;
+    }
+    document.documentElement.setAttribute('data-mc-kit-ref', 'placeholder');
+    renderStubPlaceholder(stub);
+  }
+
   function initAudit() {
     if (document.querySelector('[data-mc-audit-bar]')) return;
     var root = document.querySelector('.mc-root');
@@ -1245,6 +1597,7 @@
       once(el, function () { initPoints(el); });
     });
     initAudit();
+    initCopy();
     initMath(scope);
     if (started) runBinders();
   }
@@ -1312,14 +1665,19 @@
     units: units,
     reset: resetDefaults,
     audit: refreshAudit,
+    card: function () {
+      var r = cardRoot();
+      return { id: (r && r.getAttribute('data-mc-card-id')) || null, refFrom: (r && r.getAttribute('data-mc-ref-from')) || null };
+    },
+    cardText: function () { return extractCardText(cardRoot()); },
     math: initMath,
     katexVersion: KATEX_VERSION
   };
 
-  loadCache();
-  window.mcKit = api;
-  init();
-  started = true;
+  bootContainer = document.getElementById('minimax-gen-ui-root') || document.body;
+  var bootRoot = cardRoot();
+  bootRefFrom = (bootRoot && bootRoot.getAttribute('data-mc-ref-from')) || '';
+  bootHtml = bootRefFrom && bootContainer ? bootContainer.innerHTML : '';
   var queued = window.mcq && typeof window.mcq.length === 'number' ? Array.prototype.slice.call(window.mcq) : [];
   window.mcq = {
     push: function () {
@@ -1327,15 +1685,33 @@
       return 0;
     }
   };
-  queued.forEach(runQueued);
-  window.addEventListener('minimax:set_globals', onGlobals);
-  document.documentElement.setAttribute('data-mc-kit', VERSION);
-  try {
-    window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION } }));
-  } catch (e) {
-    report(e);
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { init(); });
+  loadCache();
+  window.mcKit = api;
+  var stub = document.querySelector('.mc-root.mc-card-ref') || document.querySelector('.mc-card-ref');
+  if (stub) {
+    document.documentElement.setAttribute('data-mc-kit', VERSION);
+    try {
+      mountStub(stub, bootContainer);
+    } catch (e) {
+      report(e);
+      try { document.documentElement.setAttribute('data-mc-kit-ref', 'placeholder'); } catch (e2) {}
+    }
+  } else {
+    loadOverrides();
+    init();
+    started = true;
+    queued.forEach(runQueued);
+    window.addEventListener('minimax:set_globals', onGlobals);
+    document.documentElement.setAttribute('data-mc-kit', VERSION);
+    try {
+      window.dispatchEvent(new CustomEvent('mc-kit:ready', { detail: { version: VERSION } }));
+    } catch (e) {
+      report(e);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { init(); saveSnapshot(); });
+    } else {
+      saveSnapshot();
+    }
   }
 })();

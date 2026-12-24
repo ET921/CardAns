@@ -1,4 +1,4 @@
-# 互動卡（mc-kit v2.9）
+# 互動卡（mc-kit v3.0）
 
 卡片只寫標記；控制項狀態、存檔與還原、數字格式、分步圖、自測、圖表、進度、Chips、輪播、Sheet、動效與信任工具列由 mc-kit.js 處理。自己的 JS 只寫「值怎麼算、畫面怎麼更新」。
 
@@ -63,10 +63,28 @@
 - 模型只需：在 `.mc-root` 或元件寫 `data-mc-source='公式、單位與假設'`；不要自己再做一顆重設或原始資料按鈕。
 - 原始資料面板的數值會隨控制項即時更新（改滑桿後再開仍是現值）。
 
+## 複製按鈕（自動）
+
+- mc-kit v3.0 在每張 `.mc-root` 右上角自動掛一個 28×28 的 `.mc-copy` 圖示按鈕（`data-mc-kit-ui`、`data-mc-copy-ignore`）。模型不用寫；特殊卡可加 `data-mc-copy='off'` 停用。
+- 點擊時用 `window.minimax.copyText(text)`（hosted 經宿主寫入剪貼板，要有真實使用者手勢）；沒有 minimax 時退回 `navigator.clipboard.writeText`，最後 `execCommand('copy')`。全部失敗入 fail 狀態，不 throw。
+- 複製內容是「目前可見文字」：表格每列一行、儲存格 Tab 分隔；包含 SVG `<text>`、KaTeX 可見文字、output 現值、segmented／chips 已選項（前加 ✓）；排除 script／style／link、`[hidden]`、`[data-mc-kit-ui]`（審計列、輪播控制等）、`.mc-copy`、`.katex-mathml`、`.sr-only`、closed `<details>` 的非 summary 內容、`display:none|visibility:hidden` 元素。長度上限 32,000 字元。
+- 狀態：idle → busy → ok（check icon、aria-label 變「已複製」，1600ms 復原）／fail（「複製失敗，請手動選取」，2400ms 復原）；有 `aria-live='polite'` 的 `.mc-copy-live`。成功／失敗都 dispatch `mc-kit:copy`，detail `{ ok, chars }`。
+- `kit.cardText()` 回傳同一份抽取文字（測試用）。
+
+## 卡片身份、初始值覆寫與引用（v3.0）
+
+- 新卡：`.mc-root` 寫 `data-mc-card-id`（`[a-z0-9][a-z0-9-]{1,31}`）與 `data-mc-summary`。hook 在 PreToolUse 寫 pending，PostToolUse 確認成功顯示才寫入 session 註冊表（`$MINIMAX_HOOKS_DATA/cards/<session>.json`），並在成功訊息回傳 ID。
+- 引用：模型只輸出 stub（`.mc-card-ref` div＋唯一 mc-base.css link＋唯一 mc-kit script）。card-guard 驗證 scaffold、base ID（不可引用衍生卡）、`data-mc-set`（鍵／型別／範圍／step／選項）後，把 base HTML 的受管屬性換成 `data-mc-card-id`、`data-mc-summary`、`data-mc-initial`、`data-mc-ref-from` 再送 show_widget。
+- `data-mc-initial`（hook 注入，模型不用寫）：override（有該 key）＞ 已存 model 狀態 ＞ HTML 預設；override 生效時刪除該 key 的舊 cache.model，`f.initial` 用瀏覽器／readField 正規化後的值；「重設預設值」回到 override 值。
+- 重載自癒：即時展開的引用卡在 mc-kit 啟動、init 之前擷取卡片容器原稿（DOM 完成後補上後面才出現的 inline script）；若快照 JSON ≤15000 bytes，就存入 `widgetState.privateContent.mcSnap = { v:1, id, html }`（宿主每 widget 狀態總上限 16 KiB）。重新開 session 時 stub 由 mc-kit 讀同一 widgetId 的 mcSnap，注入 DOM、依序重跑 script、`started=true`、`kit.init()` 後回復互動；`data-mc-kit-ref='restored'`。
+- 無快照／超額／被淘汰：`data-mc-kit-ref='placeholder'`，渲染 `.mc-panel` 說明＋`data-mc-ask` 的「重新產生」按鈕（sendFollowUpMessage 帶 ref 與 set）；宿主不支援 sendFollowUpMessage 時按鈕自動隱藏。
+- 沒有 `data-mc-initial` 的舊卡行為不變。
+- API：`kit.card()` → `{ id, refFrom }`；`kit.cardText()`；事件 `mc-kit:card`、`mc-kit:copy`；`mc-kit:ready` detail 會標 `restored:true` 或 `placeholder:true`。
+
 ## 完整範例
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
 <div class='mc-root stack' data-mc-source='每月還款＝本息平均攤還；貸款 640 萬、首付 20%'>
   <p class='text-lg font-medium'>房價 800 萬、利率 2.5%、30 年，每月還 25,288 元，總利息 270.4 萬</p>
   <div class='mc-panel'>
@@ -89,7 +107,7 @@
     <div class='mc-foot'>等額本息，不含手續費與保險。</div>
   </div>
 </div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
 <script>
 (window.mcq = window.mcq || []).push(function (kit) {
   var P = 6400000;
@@ -122,6 +140,7 @@
 - `kit.chart(el, { values, labels, highlight, kind, max, format, height })`、`kit.metric(el, 值, { format, unit, tone })`、`kit.progress(el, 值, max)`、`kit.ring(el, 值, max)`、`kit.units(el, 值, max, cols)`。
 - `kit.loop(fn)`：播放時每幀呼叫 `fn(dt, t)`，回傳 `{ play, pause }`。
 - `kit.reset()`、`kit.audit()`：等同工具列的重設與刷新原始資料面板。
+- `kit.card()`：回傳 `{ id, refFrom }`；`kit.cardText()`：回傳目前卡片可見文字（複製用）。
 - 公式：用 `[data-mc-math]`，mc-kit 自動渲染並發 `mc-kit:math` 事件。
 
 ## 不要
@@ -130,3 +149,4 @@
 - 手繪長條圖、畫座標軸或算比例尺；用內建元件。
 - setTimeout 換步、沒有使用者操作的計時器（播放除外）、localStorage、alert、網路請求。
 - 開卡時用 Math.random()；隨機只在點擊時。
+- 自己寫複製按鈕、`mc-copy` 或 `data-mc-initial`（hook 注入用）；也不要用引用 stub 包其他 HTML。

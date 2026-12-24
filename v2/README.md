@@ -1,6 +1,8 @@
-# html-ans v2：對話內卡片（show_widget）樣式、元件與 harness 守門
+# html-ans v3：對話內卡片（show_widget）樣式、元件、複製按鈕與卡片引用
 
 v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。樣式與互動元件從 jsDelivr 載入，hooks 負責檢查與自動修正，不靠模型自律。
+
+v3.0 加入：每張卡片右上角的自動複製按鈕、卡片 ID／摘要與 session 註冊表、card-index 索引 hook，以及重載安全的 `mc-card-ref` 引用更新（hook 展開＋privateContent 自癒快照；無快照時顯示 placeholder 與「重新產生」）。
 
 ## 內容
 
@@ -11,12 +13,14 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法 |
 | `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 載入 |
 | `v2/hooks/mc-kit.js` | 元件庫、圖表與 KaTeX 公式渲染；卡片最後載入 |
-| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框、Markdown 圍欄與重複 id；舊版連結換成 `CSS_VERSION`；用了元件卻缺 mc-kit 時補上；空 html 或截斷卡在顯示前退回一次（舊卡保留）；講解類卡片沒有圖解時退回一次 |
-| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；成功時保存最後一張成功卡；失敗時告知舊卡仍有效並要求只修正重送 |
+| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框、Markdown 圍欄與重複 id；舊版連結換成 `CSS_VERSION`；一律補 mc-kit（複製按鈕用）；v3.0：注入卡片 ID／摘要、寫 pending、展開 `mc-card-ref` 並驗證 `data-mc-set`；空 html 或截斷卡在顯示前退回一次（舊卡保留）；講解類卡片沒有圖解時退回一次 |
+| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；成功時 promote pending 入 session 註冊表、訊息回傳卡片 ID、保存 last-good；失敗清 pending 並告知舊卡仍有效 |
+| `v2/hooks/card-index.py` | UserPromptSubmit：注入最近 12 張卡的 ID＋摘要（≤800 字元；`MCODE_CARD_INDEX=0` 可關） |
+| `v2/hooks/card_registry.py` | 共用註冊表／pending（原子寫入、0700/0600、上限 50 張、meta 計數器） |
 | `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、卡片全部失敗、或較新卡片失敗而舊卡仍在時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
-## mc-kit 元件（v2.9）
+## mc-kit 元件（v3.0）
 
 | 標記 | 作用 |
 | --- | --- |
@@ -39,7 +43,20 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `details.mc-panel`、`.mc-avatar`、`.mc-figure` | Accordion（零 JS）、頭像、圖說；DatePicker／TimePicker 用原生 input date/time 加 `data-mc-key` |
 | `data-mc-source`、自動 `.mc-audit-bar` | 一鍵「查看原始資料」與「重設預設值」；模型只需寫公式與假設 |
 
+| 自動 `.mc-copy` 按鈕 | 每張 `.mc-root` 右上角 28×28 複製按鈕；`window.minimax.copyText`→`navigator.clipboard`→`execCommand` 後備；`mc-kit:copy`；`data-mc-copy='off'` 可停用 |
+| `data-mc-card-id` / `data-mc-summary` | 卡片身份；hook 在 PostToolUse 成功後寫入 `$MINIMAX_HOOKS_DATA/cards/<session>.json` |
+| `.mc-card-ref` stub + `data-mc-set` | 引用更新；hook 展開 `data-mc-initial`、`data-mc-ref-from`；重載由 `privateContent.mcSnap` 自癒或 placeholder |
+| `kit.card()` / `kit.cardText()` | 卡片 ID 與可複製文字（測試／進階 API） |
+
 mc-kit 不產生 id，所以不會造成 duplicate_id。
+
+## v3.0：複製按鈕、卡片引用與重載自癒
+
+- **複製按鈕**：mc-kit 自動在每張 `.mc-root` 右上角加 `.mc-copy`（28×28、inline SVG copy/check icon）。複製目前可見文字（表格 Tab、SVG text、✓ 已選 chip；排除 audit bar／隱藏面板／script／按鈕自己）。狀態 idle→busy→ok（1.6s）／fail（2.4s），`aria-live`，事件 `mc-kit:copy`。
+- **卡片身份**：新卡 `data-mc-card-id` + `data-mc-summary`；PreToolUse 寫 `pending/<tool_use_id>.json`，PostToolUse 確認 ok 才 promote 入註冊表並在訊息回傳 ID；失敗清 pending、不留幽靈卡。索引 hook（UserPromptSubmit，`card-index.py`，`MCODE_CARD_INDEX=0` 可關）每輪注入最近 12 張卡的 ID＋摘要（≤800 字元）。
+- **引用更新**：模型只寫短 stub（≤550 字元）；hook 驗證 scaffold、base、`data-mc-set` 型別／範圍／step／選項（錯即 deny 並列可用值），展開成 `data-mc-initial` 覆寫初始值與重設基準；衍生卡不可再引用。
+- **重載自癒**：引用卡即時展開時由 mc-kit 擷取容器原稿（含後面才出現的 inline script）存 `widgetState.privateContent.mcSnap`（JSON ≤15000 bytes，宿主上限 16 KiB）；重載時 stub 還原 DOM、依序重跑 script 再 `kit.init()`；無快照／超額／被淘汰／readOnly 時顯示 placeholder＋「重新產生」（`data-mc-ask`）。
+- **已知限制**：舊卡（v2.9 link）重載後不會有複製按鈕；快照只覆蓋 ≤8 KiB 的卡；每 session 100 個 widget 上限會淘汰舊快照；重載自癒可靠 standalone runtime 與 mock widgetState 驗證，真機重載建議在測試 session 再確認一次。
 
 ## v2.9：元件分類與信任工具列
 
@@ -100,7 +117,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v2.9；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v3.0；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

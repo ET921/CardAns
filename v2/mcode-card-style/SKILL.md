@@ -11,16 +11,16 @@ description: >-
 
 ## 頭尾
 
-第一行：
+第一行必寫（link 與 script 都要由模型自己寫齊；hook 的即時改寫唔會入對話紀錄，重載後要靠原稿）：
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
 ```
 
-用到元件或互動時，最後放：
+最後必寫（即使冇互動都要寫；右上角複製按鈕靠 mc-kit 自動加）：
 
 ```html
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
 ```
 
 有計算或畫面更新時，再加一段 `<script>(window.mcq = window.mcq || []).push(function (kit) { … });</script>`，`…` 只放計算；沒有計算就不加。
@@ -81,6 +81,29 @@ description: >-
 - 屬性內容只寫 LaTeX 本體，不要包 `$`、`\(` 或 `\[`。mc-kit 偵測到 `[data-mc-math]` 才 lazy load KaTeX；不要自己載入或改寫成 `<math>`。
 - 回覆文字（卡片外）仍用 Markdown `$…$` / `$$…$$`。
 
+## 卡片身份與引用（v3.0）
+
+- **每張新卡**：最外層 `data-mc-card-id`（小寫英數與連字號，2–32 字元、以英數開頭，例 `loan-01`）與 `data-mc-summary`（≤60 字元結論摘要）。ID 在 session 內唯一；重複或格式錯會在顯示前退回。
+- **要改同一張卡的參數／情境**：不要重貼整張 HTML，寫引用 stub（≤550 字元）：
+
+```html
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<div class='mc-card-ref mc-root stack' data-mc-ref='loan-01' data-mc-card-id='loan-02' data-mc-set='{"salary":60000,"rate":0.1}' data-mc-summary='月薪 6 萬、利率 10% 的房貸版本'>引用更新：loan-02</div>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
+```
+
+- `data-mc-set` 只寫純值（string／number／boolean／純量陣列），鍵要係 base 卡實際有的 `data-mc-key`；range／number 要喺 min/max 之內、對齊 step；select／segmented／chips 要寫清單內的值。錯咗會在顯示前退回並列可用值，唔會出錯卡。
+- 引用只改控制項初始值；base 卡的文字／數字／圖表一定要由 `kit.bind` 導出。冇 `data-mc-key` 的卡、或本身係引用產生的卡，唔可以用引用。
+- 引用卡第一次顯示由 hook 展開；重新開 session 時靠 mc-kit 自癒還原（快照 ≤8 KiB）；還原唔到會顯示 placeholder，讀者可按「重新產生」。
+- 要換主題、加減面板、改圖表種類或改文案 → 寫完整新卡。
+- 每次只引用一張；引用後照樣卡片外一句 60 字內收尾。
+
+## 複製按鈕（v3.0，自動）
+
+- 每張 `.mc-root` 由 mc-kit 自動在右上角加 `.mc-copy` 圖示按鈕（28×28）；模型唔好自己寫複製按鈕或用 `mc-copy` 類名。
+- 點擊複製目前可見文字（表格 Tab、SVG 文字、✓ 已選 chip；排除審計列、隱藏面板、按鈕同 script）。
+- 特殊卡可加 `data-mc-copy='off'` 停用。
+
 ## 參考
 
 - 控制項、圖表、進度、Chips、輪播、Sheet、信任工具列、API：`references/interactive.md`。
@@ -90,8 +113,8 @@ description: >-
 ## 骨架
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-base.css'>
-<div class='mc-root stack' data-mc-source='每月還款＝本息平均攤還公式，貸款 640 萬'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<div class='mc-root stack' data-mc-card-id='loan-01' data-mc-summary='利率 2.5%、30 年，每月還 25,287 元' data-mc-source='每月還款＝本息平均攤還公式，貸款 640 萬'>
   <p class='text-lg font-medium'>一句結論</p>
   <div class='mc-panel'>
     <div class='mc-head'>房貸試算</div>
@@ -105,5 +128,5 @@ description: >-
     <div class='mc-foot'>註解</div>
   </div>
 </div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v2.9/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
 ```

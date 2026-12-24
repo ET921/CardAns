@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import card_registry as reg
+import viz_router
 
 
 def log(note):
@@ -47,6 +48,7 @@ def main():
         return
     inp = d.get("tool_input") or {}
     html = inp.get("html") if isinstance(inp, dict) else None
+    cardans = viz_router.is_cardans_html(html)
     resp = d.get("tool_response")
     text = resp if isinstance(resp, str) else json.dumps(resp, ensure_ascii=False)
     failed = bool(re.search(r'ok\\?"\s*:\s*false', text)) or bool(re.search(r'is_?[eE]rror\\?"\s*:\s*true', text))
@@ -55,6 +57,9 @@ def main():
     pending = reg.read_pending(tool_use_id) if tool_use_id else None
     log("turn=%s ok=%s failed=%s pending=%s resp=%s" % (d.get("turn_id"), ok, failed, bool(pending), text[:160].replace("\n", " ")))
     if failed:
+        if not cardans and not pending:
+            log("route=native failed (no context)")
+            return
         reason = ""
         if isinstance(resp, str):
             try:
@@ -76,6 +81,9 @@ def main():
         ctx = (prefix + "show_widget 失敗，這張新卡沒有顯示：" + reason[:240] +
                "。上一張已顯示的卡片不受影響、仍留在畫面上；照錯誤修正後只重送一次新的 show_widget，不要重貼舊卡內容，修好前不要說新卡已完成。")
     elif ok:
+        if not cardans and not pending:
+            log("route=native ok (silent)")
+            return
         card_id = ""
         if pending:
             try:
@@ -89,10 +97,9 @@ def main():
             reg.remove_pending(tool_use_id)
         save_last_good(d, (pending or {}).get("html") or html)
         if card_id:
-            ctx = ("卡片已顯示（ID：%s；之後同一張卡用 mc-card-ref 引用更新，不要重貼 HTML）。"
-                   "不要再呼叫 show_widget，只用一句 60 字內的文字收尾，不要重述卡片內容。" % card_id)
+            ctx = "CardAns 卡已顯示（ID：%s）。其餘內容可繼續用 show_widget 出卡；卡外只留一句 60 字內文字。" % card_id
         else:
-            ctx = "卡片已顯示，不要再呼叫 show_widget。只用一句 60 字內的文字收尾，不要重述卡片內容。"
+            ctx = "CardAns 卡已顯示。其餘內容可繼續用 show_widget 出卡；卡外只留一句 60 字內文字。"
     else:
         return
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": ctx}}, ensure_ascii=False))

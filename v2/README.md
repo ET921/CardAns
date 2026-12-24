@@ -13,11 +13,15 @@ v3.0 加入：每張卡片右上角的自動複製按鈕、卡片 ID／摘要與
 | `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法 |
 | `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 載入 |
 | `v2/hooks/mc-kit.js` | 元件庫、圖表與 KaTeX 公式渲染；卡片最後載入 |
-| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框、Markdown 圍欄與重複 id；舊版連結換成 `CSS_VERSION`；一律補 mc-kit（複製按鈕用）；v3.0：注入卡片 ID／摘要、寫 pending、展開 `mc-card-ref` 並驗證 `data-mc-set`；空 html 或截斷卡在顯示前退回一次（舊卡保留）；講解類卡片沒有圖解時退回一次 |
-| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；成功時 promote pending 入 session 註冊表、訊息回傳卡片 ID、保存 last-good；失敗清 pending 並告知舊卡仍有效 |
-| `v2/hooks/card-index.py` | UserPromptSubmit：注入最近 12 張卡的 ID＋摘要（≤800 字元；`MCODE_CARD_INDEX=0` 可關） |
+| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：先按標記分流（`mc-root`／`mc-panel`／`mc-base.css`／`mc-kit.js`／`data-mc-*`）——原生 Live UI 卡原樣放行，CardAns 卡才修正 h1、行內 font-size、表格外框、Markdown 圍欄、重複 id、缺 mc-root／mc-kit；講解必含圖解的觸發詞收窄為「什麼是／什麼原理／explain what」 |
+| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；原生卡成功／失敗都靜默；CardAns 卡成功 promote pending 入註冊表並回傳短訊息（允許多張 show_widget），保存 last-good；失敗清 pending 並告知舊卡仍有效 |
+| `v2/hooks/card-index.py` | UserPromptSubmit：只在 prompt 涉及更新／引用／卡片時注入最近 5 張卡 ID＋摘要（≤420 字元；`MCODE_CARD_INDEX=0` 可關） |
 | `v2/hooks/card_registry.py` | 共用註冊表／pending（原子寫入、0700/0600、上限 50 張、meta 計數器） |
-| `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、卡片全部失敗、或較新卡片失敗而舊卡仍在時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
+| `v2/hooks/card_policy.py` | 共用政策引擎：整輪助手文字、跨 session 傳送內容、session_send 長文、raw HTML、清單／表格／標題、60 字上限與純文字豁免；`reply-guard`／`wrap-guard`／`send-guard` 共用 |
+| `v2/hooks/wrap-guard.py` | PreToolUse(wrap_up)：回合結束前先檢查格式；卡外長文或 raw HTML 會退回工具結果，在同一個工具循環內補 show_widget，避免 Stop hook 退回形成假 user 訊息 |
+| `v2/hooks/send-guard.py` | PreToolUse(session_send)：防止跨 session 長文取代本 session 卡片；只允許一句短摘要連同原 session ID／卡 ID（≤200 字）；兩次退回後放行避免死循環 |
+| `v2/hooks/viz_router.py` | 標記式分流：CardAns 標記存在才走 CardAns pipeline，其餘原生卡保持原樣 |
+| `v2/hooks/reply-guard.py` | Stop 最後防線：套用 `card_policy` 到整輪所有輸出通道（含 assistant 文字與 session_send）；不因 `stop_hook_active` 盲目放行；每 turn 最多退 2 次後放開 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
 ## mc-kit 元件（v3.0）

@@ -1,13 +1,20 @@
 ---
 name: mcode-card-style
 description: >-
-  Fixed visual contract for every show_widget card reply in MiniMax Code chat: font scale,
-  borders, adaptive grid, built-in data-analysis components (charts, metrics, progress, ring,
-  units), trust toolbar (raw data + reset), controls, carousel, sheet, chips, motion and saved
-  state. Load together with visualize before calling show_widget. Use for all replies.
+  CardAns card shell for MiniMax Code chat (mc-panel sections for prose, lists, tables,
+  metrics, steps, quiz, KaTeX, copy, card refs). Use for text-heavy explanations, comparisons
+  and data cards, and alongside native visual cards to hold their accompanying text.
+  Pure native visuals (custom interactive charts like K-lines, viz-chart, viz-* widgets,
+  mockups, simulations) use visualize skill with pure native HTML (no mc-root). All
+  paragraphs/lists/tables go inside cards; text outside cards stays within one <=60-char sentence.
 ---
 
 # MCode 卡片
+
+## 分流（優先於以下全部規則）
+- 需要原生專屬視覺化（自繪互動圖如多面板 K 線、viz-chart 標準圖表、viz-waterfall／stack-trace／calendar／flame-chart／date-picker、UI mockup、即時模擬）→ 出純原生卡（無 mc-root、無 mc-base.css／mc-kit.js，不載入本 skill 的頭尾）。
+- 同題需要原生視覺＋文字解說時：原生視覺單獨出一張純原生卡，文字解說／比較表／清單／來源另出一張或多張 CardAns 卡（mc-root＋mc-panel），同一輪多張 show_widget 並列；切勿把 HTML 寫進文字回覆。
+- 只有文字整理（含純文字想 organize 成卡片）→ 全部用本 skill 的 mc-panel 分段。所有段落／表格／清單／數據／結論都要入卡；卡片外合計只留一句 ≤60 字文字（可不寫）。
 
 ## 頭尾（模型自己寫齊；hook 改寫唔會入對話紀錄）
 ```html

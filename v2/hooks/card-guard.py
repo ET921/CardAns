@@ -14,9 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import card_registry as reg
+import viz_router
 
 DATA = os.path.expanduser("~/.minimax")
-EXPLAIN = re.compile(r"什麼是|什么是|是什麼|是什么|原理|怎麼運作|怎么运作|如何運作|運作方式|機制|机制|講解|讲解|解釋一下|解释一下|圖解|图解|explain|how does|what is", re.I)
+EXPLAIN = re.compile(r"^(?:\s*[^\n]{0,8})?(?:什麼是|什么是|什麼原理|什么原理|explain what)", re.I)
 NO_DIAGRAM = re.compile(r"不用圖|不要圖|不需要圖|no diagram", re.I)
 DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|data-mc-chart|THREE\.|vibe-3d", re.I)
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
@@ -199,7 +200,7 @@ def find_root_open(src):
 def rebuild_tag(name, parts, remove_names, updates):
     kept = []
     for n, raw in parts:
-        if n in remove_names:
+        if n in remove_names or n in updates:
             continue
         kept.append(raw)
     for k, v in updates.items():
@@ -656,6 +657,9 @@ def main():
     html = inp.get("html")
     if not isinstance(html, str):
         return
+    if not viz_router.is_cardans_html(html):
+        log(data, "route=native pass")
+        return
     if not html.strip():
         log(data, "deny-empty")
         emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -698,7 +702,7 @@ def main():
             })
         except OSError:
             pass
-    log(data, "ok notes=%s" % notes)
+    log(data, "route=cardans ok notes=%s" % notes)
     if out == html and not notes:
         return
     hso = {"hookEventName": "PreToolUse"}

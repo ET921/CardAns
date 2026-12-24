@@ -1,4 +1,4 @@
-# html-ans v3：對話內卡片（show_widget）樣式、元件、複製按鈕與卡片引用
+# CardAns：對話內卡片（show_widget）樣式、元件、複製按鈕與卡片引用
 
 v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。樣式與互動元件從 jsDelivr 載入，hooks 負責檢查與自動修正，不靠模型自律。
 
@@ -103,10 +103,10 @@ v2.6 用 App 自己的 runtime.js 與 visualize.css（從本機安裝包讀出�
 ## 安裝（MiniMax Code，macOS / Linux）
 
 ```bash
-git clone -b v2 https://github.com/ET921/html-ans.git /tmp/html-ans-v2
+git clone https://github.com/ET921/CardAns.git /tmp/cardans
 mkdir -p ~/.minimax/hook-scripts ~/.minimax/skills/mcode-card-style
-cp /tmp/html-ans-v2/v2/hooks/*.py /tmp/html-ans-v2/v2/hooks/mc-base.css ~/.minimax/hook-scripts/
-cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
+cp /tmp/cardans/v2/hooks/*.py /tmp/cardans/v2/hooks/mc-base.css ~/.minimax/hook-scripts/
+cp -R /tmp/cardans/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 ```
 
 1. 把 `hooks.example.json` 合併進 `~/.minimax/hooks.json`，保留 `"enabled": true`，並依實際 python3 路徑調整 command。
@@ -126,7 +126,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 - 目前 v3.1.1：提示詞精簡版（SKILL＋interactive＋vibe 由 19,372 字元／7,989 prompt tokens 減到 10,636 字元／約 3,800 tokens，約 -52%；元件、規則、複製按鈕、引用更新不變）。mc-kit 與 CSS 仍用 v3.1.0 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
-- 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
+- 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/CardAns@<tag>/v2/hooks/<檔名>` 清快取後重試。
 
 ## 已知限制
 
@@ -139,10 +139,11 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## Demo 影片
 
-2026-12-22 錄製的 12 秒操作示範。GitHub README 會移除 `<video>` 標籤，所以內嵌動畫 GIF（960×739，約 0.95 MB）直接在頁面播放；要看原畫質請開下面兩個檔案：
+2026-12-22 錄製的 12 秒操作示範（GitHub 會把下面這行附件網址直接渲染成播放器）：
 
-![Demo：v2 卡片操作示範](media/demo-2026-12-22.gif)
+https://github.com/user-attachments/assets/d277fedb-d29c-4f46-91c0-871672c247a9
 
-- [demo-2026-12-22.mp4](media/demo-2026-12-22.mp4)（391 KB，H.264，12.3 秒；點開在 GitHub 的檔案頁播放）
-- [demo-2026-12-22.mov](media/demo-2026-12-22.mov)（原始檔，2.2 MB，2164×1666）
+- 原始 MP4：[demo-2026-12-22.mp4](media/demo-2026-12-22.mp4)（391 KB，H.264，12.3 秒）
+- 原始 MOV：[demo-2026-12-22.mov](media/demo-2026-12-22.mov)（2.2 MB，2164×1666）
+- 動畫 GIF 備份：[demo-2026-12-22.gif](media/demo-2026-12-22.gif)（960×739，約 0.95 MB，供非 GitHub 鏡像使用）
 

@@ -14,13 +14,13 @@ description: >-
 第一行必寫（link 與 script 都要由模型自己寫齊；hook 的即時改寫唔會入對話紀錄，重載後要靠原稿）：
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-base.css'>
 ```
 
 最後必寫（即使冇互動都要寫；右上角複製按鈕靠 mc-kit 自動加）：
 
 ```html
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-kit.js'></script>
 ```
 
 有計算或畫面更新時，再加一段 `<script>(window.mcq = window.mcq || []).push(function (kit) { … });</script>`，`…` 只放計算；沒有計算就不加。
@@ -87,9 +87,9 @@ description: >-
 - **要改同一張卡的參數／情境**：不要重貼整張 HTML，寫引用 stub（≤550 字元）：
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-base.css'>
 <div class='mc-card-ref mc-root stack' data-mc-ref='loan-01' data-mc-card-id='loan-02' data-mc-set='{"salary":60000,"rate":0.1}' data-mc-summary='月薪 6 萬、利率 10% 的房貸版本'>引用更新：loan-02</div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-kit.js'></script>
 ```
 
 - `data-mc-set` 只寫純值（string／number／boolean／純量陣列），鍵要係 base 卡實際有的 `data-mc-key`；range／number 要喺 min/max 之內、對齊 step；select／segmented／chips 要寫清單內的值。錯咗會在顯示前退回並列可用值，唔會出錯卡。
@@ -113,7 +113,7 @@ description: >-
 ## 骨架
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-base.css'>
 <div class='mc-root stack' data-mc-card-id='loan-01' data-mc-summary='利率 2.5%、30 年，每月還 25,287 元' data-mc-source='每月還款＝本息平均攤還公式，貸款 640 萬'>
   <p class='text-lg font-medium'>一句結論</p>
   <div class='mc-panel'>
@@ -128,5 +128,5 @@ description: >-
     <div class='mc-foot'>註解</div>
   </div>
 </div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-kit.js'></script>
 ```

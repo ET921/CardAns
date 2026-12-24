@@ -84,7 +84,7 @@
 ## 完整範例
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-base.css'>
 <div class='mc-root stack' data-mc-source='每月還款＝本息平均攤還；貸款 640 萬、首付 20%'>
   <p class='text-lg font-medium'>房價 800 萬、利率 2.5%、30 年，每月還 25,288 元，總利息 270.4 萬</p>
   <div class='mc-panel'>
@@ -107,7 +107,7 @@
     <div class='mc-foot'>等額本息，不含手續費與保險。</div>
   </div>
 </div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-kit.js'></script>
 <script>
 (window.mcq = window.mcq || []).push(function (kit) {
   var P = 6400000;

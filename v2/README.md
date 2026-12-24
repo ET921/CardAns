@@ -117,7 +117,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v3.0；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v3.0.1（修正 v3.0：卡片文字提到 `mc-card-ref` 被誤判為引用卡；CSS 與 mc-kit tag 同為 v3.0.1）；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

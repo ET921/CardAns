@@ -11,11 +11,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.expanduser("~/.minimax")
 EXPLAIN = re.compile(r"什麼是|什么是|是什麼|是什么|原理|怎麼運作|怎么运作|如何運作|運作方式|機制|机制|講解|讲解|解釋一下|解释一下|圖解|图解|explain|how does|what is", re.I)
 NO_DIAGRAM = re.compile(r"不用圖|不要圖|不需要圖|no diagram", re.I)
-DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|THREE\.|vibe-3d", re.I)
+DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|data-mc-chart|THREE\.|vibe-3d", re.I)
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-CSS_VERSION = "v2.7"
+CSS_VERSION = "v2.8"
 LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
 KIT_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-kit.js"
 
@@ -59,9 +59,51 @@ def fix_tables(html):
     return "".join(out)
 
 
+def fix_ids(html):
+    seen = set()
+    changed = []
+
+    def repl(m):
+        q, v = m.group(1), m.group(2)
+        if v in seen:
+            i = 2
+            nv = v + "-" + str(i)
+            while nv in seen:
+                i += 1
+                nv = v + "-" + str(i)
+            seen.add(nv)
+            changed.append(v)
+            return "id=" + q + nv + q
+        seen.add(v)
+        return m.group(0)
+
+    out = re.sub(r"\bid\s*=\s*([\"'])([^\"']+)\1", repl, html)
+    return out, changed
+
+
+def looks_truncated(html):
+    s = html.rstrip()
+    if s.endswith(">"):
+        pass
+    elif s.endswith("```"):
+        pass
+    else:
+        return True
+    for tag in ("div", "table", "section", "label", "svg"):
+        opens = len(re.findall(r"<" + tag + r"\b", html))
+        closes = len(re.findall(r"</" + tag + r"\s*>", html))
+        if opens > closes:
+            return True
+    return False
+
+
 def fix_html(html):
     notes = []
     out = html
+    m = re.match(r"^\s*```[A-Za-z0-9_-]*\s*\n([\s\S]*?)\n```\s*$", out)
+    if m:
+        out = m.group(1)
+        notes.append("移除 Markdown 圍欄")
     new = re.sub(r"html-ans@[0-9A-Za-z.]+/v2/hooks/(mc-base\.css|mc-kit\.js)", lambda m: "html-ans@" + CSS_VERSION + "/v2/hooks/" + m.group(1), out)
     if new != out:
         notes.append("CSS link 版本更新為 " + CSS_VERSION)
@@ -87,13 +129,17 @@ def fix_html(html):
     if new != out:
         notes.append("表格補 mc-table 與 mc-tablewrap")
         out = new
+    new, dup_ids = fix_ids(out)
+    if dup_ids:
+        notes.append("重複 id 自動改名：" + "、".join(sorted(set(dup_ids))[:5]))
+        out = new
     if not re.search(r"class\s*=\s*[\"'][^\"']*\bmc-root\b", out):
         out = '<div class="mc-root stack">' + out + "</div>"
         notes.append("補最外層 mc-root")
-    if re.search(r"data-mc-(steps|quiz|key|ask|play|math)|window\.mcq|\bmcq\.push|\bmcKit\.", out) and "mc-kit.js" not in out:
+    if re.search(r"data-mc-(steps|quiz|key|ask|play|math|chart)|window\.mcq|\bmcq\.push|\bmcKit\.", out) and "mc-kit.js" not in out:
         out = out + "<script src='" + KIT_URL + "'></script>"
         notes.append("補上 mc-kit.js 載入")
-    if 'id="mc-base"' not in out and BASE_LINK not in out:
+    if 'id="mc-base"' not in out and "mc-base.css" not in out:
         css = needed_css(out)
         if css:
             out = '<style id="mc-base">' + css + "</style>" + out
@@ -135,11 +181,11 @@ def user_text_for(data):
     return first or last
 
 
-def denied_before(key):
+def denied_before(key, fname="diagram-denied.txt"):
     d = os.environ.get("MINIMAX_HOOKS_DATA")
     if not d:
         return True
-    path = os.path.join(d, "diagram-denied.txt")
+    path = os.path.join(d, fname)
     try:
         seen = set(open(path, encoding="utf-8").read().split())
     except OSError:
@@ -176,10 +222,18 @@ def main():
     html = inp.get("html")
     if not isinstance(html, str):
         return
+    if not html.strip():
+        log(data, "deny-empty")
+        emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+              "permissionDecisionReason": "卡片 html 是空的，這張卡還沒顯示；已顯示的舊卡不受影響。請把完整卡片放進 show_widget 的 html 再送一次。"}})
     out, notes = fix_html(html)
     user = user_text_for(data)
+    key = "%s:%s" % (data.get("session_id"), data.get("turn_id") or hash(user))
+    if looks_truncated(out) and not denied_before(key, "invalid-denied.txt"):
+        log(data, "deny-truncated")
+        emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+              "permissionDecisionReason": "卡片 html 看起來被截斷或有標籤未閉合，這張卡還沒顯示；已顯示的舊卡不受影響。請重送完整 html（可拆成較短卡片）。"}})
     if user and len(user) <= 200 and EXPLAIN.search(user) and not NO_DIAGRAM.search(user) and not DIAGRAM.search(out):
-        key = "%s:%s" % (data.get("session_id"), data.get("turn_id") or hash(user))
         if not denied_before(key):
             log(data, "deny-no-diagram")
             emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",

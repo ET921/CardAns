@@ -9,7 +9,7 @@
 | 有先後的過程 | 分步 SVG（3 到 7 步，`data-mc-steps`） |
 | 一組東西的關係、前後對比 | 靜態 SVG |
 | 本質是三維 | three.js（cdnjs r128），旁邊要有文字；這時才讀 visualize 的 references |
-| 數字比較 | viz-chart |
+| 數字比較 | `data-mc-chart`（bar／line，見 interactive.md）；不要手繪長條圖 |
 
 ## 畫法
 

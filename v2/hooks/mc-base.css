@@ -27,3 +27,23 @@
 .mc-root .mc-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--foreground) 5%, var(--card)); }
 .mc-root [data-mc-quiz] [data-q]::before { content: attr(data-q); display: block; font-weight: 600; }
 .mc-root .mc-controls button { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+.mc-root .mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--mc-grid-min, 150px), 1fr)); gap: 8px; align-items: start; }
+.mc-root .mc-grid[data-min="110"] { --mc-grid-min: 110px; }
+.mc-root .mc-grid[data-min="130"] { --mc-grid-min: 130px; }
+.mc-root .mc-grid[data-min="150"] { --mc-grid-min: 150px; }
+.mc-root .mc-grid[data-min="180"] { --mc-grid-min: 180px; }
+.mc-root .mc-grid[data-min="220"] { --mc-grid-min: 220px; }
+.mc-root .mc-grid[data-min="260"] { --mc-grid-min: 260px; }
+.mc-root .mc-grid > *, .mc-root .mc-metrics > * { min-width: 0; }
+.mc-root .mc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: stretch; }
+.mc-root .mc-stat[data-tone="good"] { border-color: color-mix(in srgb, var(--success) 45%, var(--card)); }
+.mc-root .mc-stat[data-tone="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--card)); }
+.mc-root .mc-stat[data-tone="bad"] { border-color: color-mix(in srgb, var(--destructive) 45%, var(--card)); }
+.mc-root .mc-stat[data-tone="good"] .mc-num { color: var(--success); }
+.mc-root .mc-stat[data-tone="warn"] .mc-num { color: var(--warning); }
+.mc-root .mc-stat[data-tone="bad"] .mc-num { color: var(--destructive); }
+.mc-root .mc-pill[data-tone="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--card)); background: color-mix(in srgb, var(--warning) 12%, var(--card)); }
+.mc-root .mc-pill[data-tone="bad"] { border-color: color-mix(in srgb, var(--destructive) 45%, var(--card)); background: color-mix(in srgb, var(--destructive) 12%, var(--card)); }
+.mc-root .mc-wrap, .mc-root .form-label, .mc-root .mc-stat, .mc-root .mc-pill { overflow-wrap: anywhere; word-break: break-word; }
+.mc-root .mc-chart { padding-top: 4px; }
+.mc-root .mc-chart svg { display: block; width: 100%; height: auto; }

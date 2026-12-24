@@ -10,13 +10,13 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `v2/mcode-card-style/references/interactive.md` | mc-kit 寫法；取代 visualize 內建的 interactive.md |
 | `v2/mcode-card-style/references/vibe-widget.md` | vibe-learning 分步 SVG 圖解的畫法 |
 | `v2/hooks/mc-base.css` | 基準樣式；卡片第一行用 jsDelivr 載入 |
-| `v2/hooks/mc-kit.js` | 元件庫與 KaTeX 公式渲染；卡片最後載入 |
-| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框；舊版連結換成 `CSS_VERSION`；用了元件卻缺 mc-kit 時補上；講解類卡片沒有 SVG 時在顯示前退回一次 |
-| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；失敗時把錯誤交給模型修正重送 |
-| `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、或卡片全部失敗時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
+| `v2/hooks/mc-kit.js` | 元件庫、圖表與 KaTeX 公式渲染；卡片最後載入 |
+| `v2/hooks/card-guard.py` | PreToolUse(show_widget)：修正 h1、行內 font-size、缺 mc-root、表格外框、Markdown 圍欄與重複 id；舊版連結換成 `CSS_VERSION`；用了元件卻缺 mc-kit 時補上；空 html 或截斷卡在顯示前退回一次（舊卡保留）；講解類卡片沒有圖解時退回一次 |
+| `v2/hooks/post-card.py` | PostToolUse(show_widget)：讀真實結果；成功時保存最後一張成功卡；失敗時告知舊卡仍有效並要求只修正重送 |
+| `v2/hooks/reply-guard.py` | Stop：整輪沒出卡、卡片全部失敗、或較新卡片失敗而舊卡仍在時擋一次；本輪有背景子 Agent 在跑時不擋；文字過長只記錄 |
 | `v2/hooks/hooks.example.json` | hooks.json 範例 |
 
-## mc-kit 元件（v2.7）
+## mc-kit 元件（v2.8）
 
 | 標記 | 作用 |
 | --- | --- |
@@ -28,8 +28,19 @@ v2 把回覆從 HTML 檔改成 MiniMax Code 對話內的 `show_widget` 卡片。
 | `button[data-mc-play]` + `kit.loop(fn)` | 播放 / 暫停；減少動態時預設暫停 |
 | `(window.mcq = window.mcq || []).push(function (kit) { … })` | 計算邏輯；不論 script 載入先後都會執行。`kit.bind`、`get`、`set`、`clamp`、`num`、`pct`、`money`、`delta`、`loop` |
 | `[data-mc-math]`、`[data-mc-math="block"]` | KaTeX 0.16.11 公式；有公式才從 jsDelivr 載入 CSS 與 JS，失敗時保留原始 TeX |
+| `.mc-chart[data-mc-chart="bar"｜"line"]` + `data-mc-values` / `data-mc-labels` / `data-mc-highlight` | 內建長條／折線圖；主題色 SVG、強調格用 accent；`kit.chart(el, { values, labels, highlight })` 動態重畫 |
+| `.mc-metrics` + `.mc-stat` + `.mc-num` | 自適應數值格；`kit.metric(el, value, { format, unit, tone })` 更新讀數與色調 |
+| `.mc-grid[data-min="110"…"260"]` | 自適應格線；同輩控制項放同一列，長標籤由 `.mc-wrap` 自動換行 |
 
 mc-kit 不產生 id，所以不會造成 duplicate_id。
+
+## v2.8：參考 OpenBlocks UI 的改進
+
+- **內建圖表與 Metric**：新增 `data-mc-chart`（bar／line）、`.mc-metrics`／`.mc-stat` Tone、`kit.chart`、`kit.metric`，常用數字比較不必再手繪長條圖 SVG 與座標計算。
+- **版面自適應**：新增 `.mc-grid`（`data-min` 110–260px 自動換欄）與 `.mc-wrap`；同輩控制項同一列，長標籤自動換行。
+- **提示詞先給控制項、狀態推導結論**：SKILL.md 與 interactive.md 要求第一個可調控制項放卡片前段，標題、數字、圖表與說明都由 `kit.bind` 從同一組 `data-mc-key` 算出。
+- **新版失敗不拆上一版**：card-guard 自動重命名重複 id、拆掉 Markdown 圍欄；空 html 或截斷卡第一次直接退回不顯示，舊卡維持在畫面上；post-card 成功時保存 last-good 並在失敗時提示「舊卡仍有效、只修正重送一次」；reply-guard 對「舊卡成功、較新卡失敗」也提示一次。
+- **SKILL.md 修復**：v2.7 的 SKILL.md 曾被重複區塊損壞，v2.8 重寫為乾淨單一版本。
 
 ## 公式（KaTeX 0.16.11）
 
@@ -75,7 +86,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v2.7；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v2.8；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

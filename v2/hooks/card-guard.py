@@ -77,7 +77,7 @@ def fix_ids(html):
         seen.add(v)
         return m.group(0)
 
-    out = re.sub(r"\bid\s*=\s*([\"'])([^\"']+)\1", repl, html)
+    out = re.sub(r"(?<![A-Za-z0-9_-])id\s*=\s*([\"'])([^\"']+)\1", repl, html)
     return out, changed
 
 

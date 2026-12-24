@@ -22,7 +22,7 @@ DIAGRAM = re.compile(r"<svg|<canvas|viz-chart|data-mc-chart|THREE\.|vibe-3d", re
 REMINDER = re.compile(r"<(system-reminder|plugin-hook-context|untrusted_gen_ui_state)>[\s\S]*?</\1>", re.I)
 CSS_LINES = [l for l in open(os.path.join(HERE, "mc-base.css"), encoding="utf-8").read().splitlines() if l.strip()]
 BASE_LINK = "jsdelivr.net/gh/ET921/html-ans"
-CSS_VERSION = "v3.0.1"
+CSS_VERSION = "v3.1.0"
 LINK_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-base.css"
 KIT_URL = "https://cdn.jsdelivr.net/gh/ET921/html-ans@" + CSS_VERSION + "/v2/hooks/mc-kit.js"
 MANAGED_ATTRS = {"data-mc-card-id", "data-mc-summary", "data-mc-initial", "data-mc-ref-from"}

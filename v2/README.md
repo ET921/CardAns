@@ -43,7 +43,7 @@ v3.0 加入：每張卡片右上角的自動複製按鈕、卡片 ID／摘要與
 | `details.mc-panel`、`.mc-avatar`、`.mc-figure` | Accordion（零 JS）、頭像、圖說；DatePicker／TimePicker 用原生 input date/time 加 `data-mc-key` |
 | `data-mc-source`、自動 `.mc-audit-bar` | 一鍵「查看原始資料」與「重設預設值」；模型只需寫公式與假設 |
 
-| 自動 `.mc-copy` 按鈕 | 每張 `.mc-root` 右上角 28×28 複製按鈕；`window.minimax.copyText`→`navigator.clipboard`→`execCommand` 後備；`mc-kit:copy`；`data-mc-copy='off'` 可停用 |
+| 自動 `.mc-copy` 按鈕 | 每個 `.mc-panel` 右上角各自一個 28×28 複製按鈕（冇 panel 時 `.mc-root` 一個）；`window.minimax.copyText`→`navigator.clipboard`→`execCommand` 後備；`mc-kit:copy`；`data-mc-copy='off'` 可停用 |
 | `data-mc-card-id` / `data-mc-summary` | 卡片身份；hook 在 PostToolUse 成功後寫入 `$MINIMAX_HOOKS_DATA/cards/<session>.json` |
 | `.mc-card-ref` stub + `data-mc-set` | 引用更新；hook 展開 `data-mc-initial`、`data-mc-ref-from`；重載由 `privateContent.mcSnap` 自癒或 placeholder |
 | `kit.card()` / `kit.cardText()` | 卡片 ID 與可複製文字（測試／進階 API） |
@@ -52,7 +52,7 @@ mc-kit 不產生 id，所以不會造成 duplicate_id。
 
 ## v3.0：複製按鈕、卡片引用與重載自癒
 
-- **複製按鈕**：mc-kit 自動在每張 `.mc-root` 右上角加 `.mc-copy`（28×28、inline SVG copy/check icon）。複製目前可見文字（表格 Tab、SVG text、✓ 已選 chip；排除 audit bar／隱藏面板／script／按鈕自己）。狀態 idle→busy→ok（1.6s）／fail（2.4s），`aria-live`，事件 `mc-kit:copy`。
+- **複製按鈕**：mc-kit 自動在每個 `.mc-panel` 右上角加各自嘅 `.mc-copy`（點擊只複製該 panel；冇 panel 時才 `.mc-root` 一個）（28×28、inline SVG copy/check icon）。複製目前可見文字（表格 Tab、SVG text、✓ 已選 chip；排除 audit bar／隱藏面板／script／按鈕自己）。狀態 idle→busy→ok（1.6s）／fail（2.4s），`aria-live`，事件 `mc-kit:copy`。
 - **卡片身份**：新卡 `data-mc-card-id` + `data-mc-summary`；PreToolUse 寫 `pending/<tool_use_id>.json`，PostToolUse 確認 ok 才 promote 入註冊表並在訊息回傳 ID；失敗清 pending、不留幽靈卡。索引 hook（UserPromptSubmit，`card-index.py`，`MCODE_CARD_INDEX=0` 可關）每輪注入最近 12 張卡的 ID＋摘要（≤800 字元）。
 - **引用更新**：模型只寫短 stub（≤550 字元）；hook 驗證 scaffold、base、`data-mc-set` 型別／範圍／step／選項（錯即 deny 並列可用值），展開成 `data-mc-initial` 覆寫初始值與重設基準；衍生卡不可再引用。
 - **重載自癒**：引用卡即時展開時由 mc-kit 擷取容器原稿（含後面才出現的 inline script）存 `widgetState.privateContent.mcSnap`（JSON ≤15000 bytes，宿主上限 16 KiB）；重載時 stub 還原 DOM、依序重跑 script 再 `kit.init()`；無快照／超額／被淘汰／readOnly 時顯示 placeholder＋「重新產生」（`data-mc-ask`）。
@@ -117,7 +117,7 @@ cp -R /tmp/html-ans-v2/v2/mcode-card-style/. ~/.minimax/skills/mcode-card-style/
 
 ## 版本與 CDN
 
-- 目前 v3.0.1（修正 v3.0：卡片文字提到 `mc-card-ref` 被誤判為引用卡；CSS 與 mc-kit tag 同為 v3.0.1）；CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
+- 目前 v3.1.0：複製按鈕改為每個 `.mc-panel` 小卡片各自一個（只複製該 panel；冇 panel 時才加喺 `.mc-root`）；另含 v3.0.1 的 mc-card-ref 偵測修正。CSS 與 mc-kit 用同一個 tag。jsDelivr 的 `@v2` 與 `@2` 寫法實測 404，所以固定版本號。
 - 發布順序：提交並打新 tag → 確認 CDN 回 200 → 才把 `card-guard.py` 的 `CSS_VERSION` 改成新版。先改 `CSS_VERSION` 會讓所有卡片連到還不存在的檔案。
 - 新 tag 可能先回 404；用 `https://purge.jsdelivr.net/gh/ET921/html-ans@<tag>/v2/hooks/<檔名>` 清快取後重試。
 

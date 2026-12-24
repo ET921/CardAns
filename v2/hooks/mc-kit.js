@@ -1,7 +1,7 @@
-/*! mc-kit.js v3.0 | MIT | https://github.com/ET921/html-ans/tree/v2 */
+/*! mc-kit.js v3.1 | MIT | https://github.com/ET921/html-ans/tree/v2 */
 (function () {
   'use strict';
-  var VERSION = '3.0';
+  var VERSION = '3.1';
   var KATEX_VERSION = '0.16.11';
   var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@' + KATEX_VERSION + '/dist/';
   var katexState = { loading: false, failed: false, queue: [] };
@@ -1234,13 +1234,7 @@
     return copyFallback(text);
   }
 
-  function initCopy() {
-    var root = cardRoot();
-    if (!root || root.getAttribute('data-mc-copy') === 'off') return null;
-    if (root.querySelector('.mc-copy')) return null;
-    var L = labelsFor(root);
-    var live = make('span', 'mc-copy-live');
-    live.setAttribute('aria-live', 'polite');
+  function makeCopyButton(target, root, L, live) {
     var btn = make('button', 'mc-copy');
     btn.type = 'button';
     btn.setAttribute('data-mc-kit-ui', '');
@@ -1260,26 +1254,61 @@
       btn.setAttribute('title', label);
       while (btn.firstChild) btn.removeChild(btn.firstChild);
       btn.appendChild(iconSvg(state === 'ok' ? 'check' : 'copy'));
-      live.textContent = state === 'idle' ? '' : label;
+      if (live) live.textContent = state === 'idle' ? '' : label;
     }
     btn.addEventListener('click', function () {
       if (btn.getAttribute('data-state') === 'busy') return;
       if (timer) { window.clearTimeout(timer); timer = null; }
-      var text = extractCardText(root);
+      var text = extractCardText(target);
       btn.setAttribute('data-state', 'busy');
       copyText(text).then(function () {
         setState('ok', L.copied);
-        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: true, chars: text.length } })); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: true, chars: text.length, scope: target === root ? 'card' : 'panel' } })); } catch (e) {}
         resetTimer(1600);
       }).catch(function () {
         setState('fail', L.copyFail);
-        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: false, chars: text.length } })); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('mc-kit:copy', { detail: { ok: false, chars: text.length, scope: target === root ? 'card' : 'panel' } })); } catch (e) {}
         resetTimer(2400);
       });
     });
-    root.appendChild(btn);
-    root.appendChild(live);
     return btn;
+  }
+
+  function copyTargets(root) {
+    var panels = Array.prototype.slice.call(root.querySelectorAll('.mc-panel')).filter(function (p) {
+      if (p.hasAttribute('data-mc-kit-ui')) return false;
+      if (p.closest && p.closest('[data-mc-kit-ui]')) return false;
+      if (p.parentElement && p.parentElement.closest('.mc-panel')) return false;
+      return true;
+    });
+    return panels.length ? panels : [root];
+  }
+
+  function initCopy() {
+    var root = cardRoot();
+    if (!root) return null;
+    if (document.querySelector('.mc-copy')) return null;
+    if (root.getAttribute('data-mc-copy') === 'off') return null;
+    var L = labelsFor(root);
+    var live = root.querySelector('.mc-copy-live');
+    if (!live) {
+      live = make('span', 'mc-copy-live');
+      live.setAttribute('aria-live', 'polite');
+      live.setAttribute('data-mc-kit-ui', '');
+      live.setAttribute('data-mc-copy-ignore', '');
+      root.appendChild(live);
+    }
+    var targets = copyTargets(root);
+    var first = null;
+    targets.forEach(function (target) {
+      if (target !== root && target.getAttribute('data-mc-copy') === 'off') return;
+      if (target.querySelector(':scope > .mc-copy')) return;
+      var btn = makeCopyButton(target, root, L, live);
+      target.appendChild(btn);
+      if (!first) first = btn;
+    });
+    if (targets.length === 1 && targets[0] === root) root.classList.add('mc-root-copy');
+    return first;
   }
 
   function saveSnapshot() {

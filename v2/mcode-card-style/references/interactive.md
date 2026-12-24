@@ -1,4 +1,4 @@
-# 互動卡（mc-kit v3.0）
+# 互動卡（mc-kit v3.1）
 
 卡片只寫標記；控制項狀態、存檔與還原、數字格式、分步圖、自測、圖表、進度、Chips、輪播、Sheet、動效與信任工具列由 mc-kit.js 處理。自己的 JS 只寫「值怎麼算、畫面怎麼更新」。
 
@@ -65,7 +65,7 @@
 
 ## 複製按鈕（自動）
 
-- mc-kit v3.0 在每張 `.mc-root` 右上角自動掛一個 28×28 的 `.mc-copy` 圖示按鈕（`data-mc-kit-ui`、`data-mc-copy-ignore`）。模型不用寫；特殊卡可加 `data-mc-copy='off'` 停用。
+- mc-kit v3.1 在每個 `.mc-panel` 小卡片右上角各自自動掛一個 28×28 的 `.mc-copy` 圖示按鈕（`data-mc-kit-ui`、`data-mc-copy-ignore`）；點擊只複製該 panel 的可見文字（`data-mc-copy='off'` 加在 panel 可停用該 panel；加在 .mc-root 停用全部）。嵌套 panel（panel 內再有 .mc-panel）與 `[data-mc-kit-ui]` panel 不另掛按鈕；整張卡沒有 panel 時才在 .mc-root 掛一個複製整張卡。
 - 點擊時用 `window.minimax.copyText(text)`（hosted 經宿主寫入剪貼板，要有真實使用者手勢）；沒有 minimax 時退回 `navigator.clipboard.writeText`，最後 `execCommand('copy')`。全部失敗入 fail 狀態，不 throw。
 - 複製內容是「目前可見文字」：表格每列一行、儲存格 Tab 分隔；包含 SVG `<text>`、KaTeX 可見文字、output 現值、segmented／chips 已選項（前加 ✓）；排除 script／style／link、`[hidden]`、`[data-mc-kit-ui]`（審計列、輪播控制等）、`.mc-copy`、`.katex-mathml`、`.sr-only`、closed `<details>` 的非 summary 內容、`display:none|visibility:hidden` 元素。長度上限 32,000 字元。
 - 狀態：idle → busy → ok（check icon、aria-label 變「已複製」，1600ms 復原）／fail（「複製失敗，請手動選取」，2400ms 復原）；有 `aria-live='polite'` 的 `.mc-copy-live`。成功／失敗都 dispatch `mc-kit:copy`，detail `{ ok, chars }`。
@@ -84,7 +84,7 @@
 ## 完整範例
 
 ```html
-<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-base.css'>
+<link rel='stylesheet' href='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.1.0/v2/hooks/mc-base.css'>
 <div class='mc-root stack' data-mc-source='每月還款＝本息平均攤還；貸款 640 萬、首付 20%'>
   <p class='text-lg font-medium'>房價 800 萬、利率 2.5%、30 年，每月還 25,288 元，總利息 270.4 萬</p>
   <div class='mc-panel'>
@@ -107,7 +107,7 @@
     <div class='mc-foot'>等額本息，不含手續費與保險。</div>
   </div>
 </div>
-<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.0.1/v2/hooks/mc-kit.js'></script>
+<script src='https://cdn.jsdelivr.net/gh/ET921/html-ans@v3.1.0/v2/hooks/mc-kit.js'></script>
 <script>
 (window.mcq = window.mcq || []).push(function (kit) {
   var P = 6400000;
